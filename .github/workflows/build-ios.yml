@@ -30,6 +30,18 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build | tail -n 80
 
+      - name: Verify app contents
+        run: |
+          APP=$(find build/Build/Products -name 'GridironDynasty.app' -type d | head -n 1)
+          test -n "$APP" || { echo "::error::App bundle not found"; exit 1; }
+          ls -la "$APP"
+          lipo -info "$APP/GridironDynasty" | tee /dev/stderr | grep -q arm64 || { echo "::error::Executable is not arm64"; exit 1; }
+          test -s "$APP/Web/index.html" || { echo "::error::Game file missing"; exit 1; }
+          test -s "$APP/Assets.car" || { echo "::error::Asset catalog (icon) missing"; exit 1; }
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :CFBundleDisplayName' -c 'Print :MinimumOSVersion' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$APP/Info.plist" || { echo "::error::App icon not registered"; exit 1; }
+          echo "### App verified ✅" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Package IPA
         run: |
           APP=$(find build/Build/Products -name 'GridironDynasty.app' -type d | head -n 1)
