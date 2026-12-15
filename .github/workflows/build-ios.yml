@@ -1,0 +1,47 @@
+name: Build iPhone app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project GridironDynasty.xcodeproj \
+            -scheme GridironDynasty \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 80
+
+      - name: Package IPA
+        run: |
+          APP=$(find build/Build/Products -name 'GridironDynasty.app' -type d | head -n 1)
+          echo "Built: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry GridironDynasty.ipa Payload
+          ls -lh GridironDynasty.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GridironDynasty-ipa
+          path: GridironDynasty.ipa
+          retention-days: 30
