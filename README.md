@@ -16,7 +16,7 @@ project.yml          Xcode project definition (XcodeGen builds the .xcodeproj on
 3. Commit to `main`.
 
 ## 2. Build the app
-1. Open the **Actions** tab. **Build iPhone app** starts on its own after every push. You can also run it by hand: **Run workflow**.
+1. Open the **Actions** tab → **Build iPhone app** → **Run workflow**. Builds only run when you start them, which saves Actions minutes.
 2. It takes about 5 minutes. Open the finished run, scroll to **Artifacts**, and download **GridironDynasty-ipa**.
 3. Unzip it to get `GridironDynasty.ipa`, then sideload it the same way you sideload your other apps.
 
@@ -33,4 +33,4 @@ The app runs fully offline, saves automatically, keeps a backup copy of your sav
 3. In the app, **Copy save code** opens the share sheet, so you can save backups to Files or AirDrop them.
 
 ## Updating the game later
-Replace `Web/index.html` with the new version and commit. The iPhone build runs automatically. Re-run **Publish web app** if you use the web version.
+Replace `Web/index.html` with the new version and commit. Then run **Build iPhone app** (and **Publish web app**, if you use it) when you want a new build.

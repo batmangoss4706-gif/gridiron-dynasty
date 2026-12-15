@@ -1,8 +1,7 @@
 name: Build iPhone app
 
+# Manual only, to save Actions minutes: Actions → Build iPhone app → Run workflow.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
