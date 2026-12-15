@@ -1,8 +1,8 @@
 name: Publish web app (GitHub Pages)
 
+# Run by hand (Actions → Publish web app → Run workflow) after turning on
+# Settings → Pages → Source: GitHub Actions. Pages needs a public repo on GitHub Free.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

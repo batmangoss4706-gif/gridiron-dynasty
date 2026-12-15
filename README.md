@@ -23,7 +23,7 @@ project.yml          Xcode project definition (XcodeGen builds the .xcodeproj on
 The app runs fully offline, saves automatically, keeps a backup copy of your save in its own files, and adds light haptics to taps.
 
 ## 3. (Optional) Web app with no sideloading
-1. In the repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+1. Pages needs a **public** repo on GitHub Free (Settings → General → Danger Zone → Change visibility). Then go to **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 2. **Actions → Publish web app → Run workflow**.
 3. In Safari on your iPhone, open `https://<your-username>.github.io/gridiron-dynasty/`, then tap **Share → Add to Home Screen**. It opens full-screen, works offline, and never expires.
 
@@ -33,4 +33,4 @@ The app runs fully offline, saves automatically, keeps a backup copy of your sav
 3. In the app, **Copy save code** opens the share sheet, so you can save backups to Files or AirDrop them.
 
 ## Updating the game later
-Replace `Web/index.html` with the new version and commit. Both workflows rebuild automatically.
+Replace `Web/index.html` with the new version and commit. The iPhone build runs automatically. Re-run **Publish web app** if you use the web version.
