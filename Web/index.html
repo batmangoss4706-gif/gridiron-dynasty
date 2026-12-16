@@ -151,6 +151,8 @@ h3{margin:0 0 10px;font-size:16px}
 .ctform{display:grid;gap:8px;margin-top:8px}.ctform select.inp{flex:1}.inpc{width:52px;height:40px;border:1px solid var(--line);border-radius:10px;background:none;padding:2px}
 .lsopt{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:3px;cursor:pointer}.lsopt span{font-size:13px;color:var(--mut)}.lsopt.on{border-color:var(--team);box-shadow:0 0 0 1px var(--team) inset;background:#2f7de114}
 .lsinfo{display:flex;flex-direction:column;gap:1px;padding:6px 0;border-bottom:1px solid var(--line)}
+.todo{display:flex;flex-direction:column;gap:8px;margin:10px 0 14px}.todo>div{background:var(--card2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.todo span{font-size:13px;color:var(--mut)}
+.todo .tdas{color:#9fb3c8;font-style:italic;margin-top:2px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -3321,6 +3323,47 @@ function programSeasonEnd() {
   const dn = donorsSeasonEnd(); if (G.recap) G.recap.donors = dn; socialDonors(dn); if (G.recap) socialStaffMoves(G.recap.staffLost);
   if (G.champ != null) ccEpisode('season');
 }
+// ---- weekly to-do before kickoff, and letting the assistants handle what's left
+const meetKey = () => G.year + ':' + G.week + G.phase;
+function weekTodo() {
+  if (!G.coach || G.phase !== 'season' || !userGame()) return [];
+  const out = [];
+  if (!(G.prac && G.prac.w === G.week && G.prac.y === G.year)) out.push({ k: 'prac', n: 'Practice', d: 'Not run yet, so no prep boost for game day.' });
+  if (canRecruit() && G.recruits && G.recruits.length && G.rp >= 5) out.push({ k: 'rec', n: 'Recruiting', d: `${G.rp} recruiting hours unused this week (they don't carry over).` });
+  if (G.tmk !== meetKey()) out.push({ k: 'meet', n: 'Team meeting', d: 'No team meeting held this week.' });
+  return out;
+}
+function assistPractice() {
+  const g = userGame(); if (!g) return null;
+  const u = G.teams[G.user], o = G.teams[g.h === G.user ? g.a : g.h], rep = scoutReport(o), slots = [];
+  for (const [f] of rep.keys) if (!slots.includes(f) && slots.length < 3) slots.push(f);
+  for (const f of ['red', 'rund', 'passo', 'runo']) if (slots.length < 3 && !slots.includes(f)) slots.push(f);
+  const hurt = u.roster.filter(p => p.inj).length; if (hurt >= 3) slots[2] = 'rest';
+  if (runPractice(slots, hurt >= 5 ? 'light' : 'normal') !== true) return null;
+  G.prac.v = Math.round(G.prac.v * .85 * 100) / 100; G.prac.auto = 1;   // assistants are a bit less sharp than the head coach
+  return G.prac;
+}
+function assistRecruiting() {
+  const u = G.teams[G.user], wk = wkKey(); let calls = 0;
+  const pool = G.recruits.filter(r => !r.sg && r.com !== G.user && !(r.com != null && r.pers === 'loyal'));
+  const pri = r => { const s = userSuitor(r); return (s && s.off ? 1000 : 0) + (s ? 300 + s.rel : 0) + r.stars * 60 + r.ovr; };
+  const list = pool.filter(r => userSuitor(r) || starNeed(r.stars) <= u.prestige + 8).sort((a, b) => pri(b) - pri(a));
+  for (const r of list) {
+    if (G.rp < 2) break; const s = userSuitor(r); if (s && s.called === wk) continue; if (G.rp < CALL_COST[r.stars]) continue;
+    const g = rCall(r); if (typeof g === 'number') { const s2 = userSuitor(r); s2.rel = Math.max(0, Math.round(s2.rel - g * .2)); calls++; }
+  }
+  return calls;
+}
+function assistMeeting() { if (G.tmk === meetKey()) return false; G.tmk = meetKey(); for (const p of G.teams[G.user].roster) p.mt = (p.mt || 0) + 2; return true; }
+function assistWeek() {
+  const did = [];
+  for (const t of weekTodo()) {
+    if (t.k === 'prac') { const p = assistPractice(); if (p) did.push(`practice (+${p.v.toFixed(2)} prep)`); }
+    else if (t.k === 'rec') { const n = assistRecruiting(); if (n) did.push(`${n} recruiting call${n > 1 ? 's' : ''}`); }
+    else if (t.k === 'meet') { if (assistMeeting()) did.push('team meeting'); }
+  }
+  return did;
+}
 
 /* ================= COACH BRAIN: philosophy, 4th-down EV model, clock & timeouts, halftime adjustments, careers ================= */
 // Every head coach gets a measurable philosophy (0-100 each).
@@ -4521,6 +4564,7 @@ function recSheet(r) {
 function renderModal() {
   const el = $('#modal');
   if (UI.rmod != null) { const r = G.recruits.find(x => x.id === UI.rmod); if (r) { el.classList.add('show'); el.innerHTML = recSheet(r); return; } UI.rmod = null; }
+  if (UI.wk) { el.classList.add('show'); el.innerHTML = prepSheet(); return; }
   if (UI.cmod != null) { const t = G.teams[UI.cmod]; if (t && (t.hc || t.id === G.user)) { el.classList.add('show'); el.innerHTML = coachSheet(t); return; } UI.cmod = null; }
   if (!UI.modal) { el.classList.remove('show'); el.innerHTML = ''; return; }
   const p = tn(G.user).roster.find(x => x.id === UI.modal);
@@ -4695,9 +4739,9 @@ function act(a, el) {
     case 'pick': UI.coachName = ($('#cname') || {}).value || UI.coachName; UI.sel = id; renderSetup(); return;
     case 'reroll': UI.coachName = ($('#cname') || {}).value || UI.coachName; UI.sel = null; newLeague(); renderSetup(); return;
     case 'start': { const nm = (($('#cname') || {}).value || '').trim() || 'Smith'; startCareer(UI.sel, nm, UI.age, UI.look); UI.edit = null; save(); UI.tab = 'home'; render(); window.scrollTo(0, 0); return; }
-    case 'play': startLive(); return;
-    case 'sim': { const g = userGame(); simWeek(true); finishWeek(); save(); render(); if (g) { const us = g.h === G.user ? g.hs : g.as, th = g.h === G.user ? g.as : g.hs; toast((us > th ? 'Won ' : 'Lost ') + us + '-' + th); } window.scrollTo(0, 0); return; }
-    case 'simseason': { const stop = G.week < REG_WEEKS ? REG_WEEKS : 99; while (G.phase === 'season' && G.week < stop) { simWeek(true); finishWeek(); } save(); render(); window.scrollTo(0, 0); return; }
+    case 'play': if (prepGate('play')) return; startLive(); return;
+    case 'sim': { if (prepGate('sim')) return; const g = userGame(); simWeek(true); finishWeek(); save(); render(); if (g) { const us = g.h === G.user ? g.hs : g.as, th = g.h === G.user ? g.as : g.hs; toast((us > th ? 'Won ' : 'Lost ') + us + '-' + th); } window.scrollTo(0, 0); return; }
+    case 'simseason': { if (prepGate('simseason')) return; const auto = UI.autoSeason; UI.autoSeason = false; const stop = G.week < REG_WEEKS ? REG_WEEKS : 99; while (G.phase === 'season' && G.week < stop) { if (auto || (G.coach && G.coach.autoPrep)) assistWeek(); simWeek(true); finishWeek(); } save(); render(); window.scrollTo(0, 0); return; }
     case 'pcall': userPlay(v); return;
     case 'tpts': { const P = G.train.plan, w = el.dataset.t, left = G.train.pool - P.hc - P.oc - P.dc; if (+v > 0 && left <= 0) return; P[w] = Math.max(0, P[w] + (+v)); save(); render(); return; }
     case 'tfoc': G.train.plan['f' + el.dataset.t] = v; save(); render(); return;
@@ -4982,6 +5026,13 @@ function act2(a, el, id, v) {
     case 'dreset': resetDepth(u, v || null); save(); render(); return true;
     case 'hv2': UI.hv2 = v; render(); return true;
     case 'coachinfo': UI.cmod = id; renderModal(); return true;
+    case 'wkgo': { const nx = UI.wk.next; UI.wk = null; renderModal();
+      if (el.dataset.t === 'always') { G.coach.autoPrep = 1; }
+      if (v === 'self') { const t = weekTodo()[0]; if (t) { if (t.k === 'prac') { UI.tab = 'home'; UI.hv = 'prac'; } else { UI.tab = 'roster'; UI.rosv = t.k === 'rec' ? 'rec' : 'morale'; UI.hv = null; } } render(); window.scrollTo(0, 0); return true; }
+      if (nx === 'simseason') UI.autoSeason = true; else { const did = assistWeek(); if (did.length) toast('Assistants handled ' + did.join(', ')); }
+      save(); UI.gatePass = true; act(nx, { dataset: {} }); return true; }
+    case 'wkclose': UI.wk = null; renderModal(); return true;
+    case 'autoprep': G.coach.autoPrep = G.coach.autoPrep ? 0 : 1; save(); render(); return true;
     case 'hzgo': UI.hzs = +v; clearTimeout(HZT); renderHz(); return true;
     case 'hzopen': hzOpen(); return true;
     case 'hzdone': clearTimeout(HZT); trophyFinish(); save(); $('#game').classList.remove('show'); $('#game').innerHTML = ''; UI.tab = 'home'; render(); window.scrollTo(0, 0); return true;
@@ -5236,7 +5287,36 @@ function leagueInfoCard() {
     ${(C.teams || []).length ? `<div class="lsinfo"><span class="muted xs">Custom teams</span><b class="sm">${C.teams.map(t => esc(t.name)).join(', ')}</b></div>` : ''}
     <div class="lbl">Play calling</div>
     <div class="chips"><button class="${G.pmode === 'easy' ? 'on' : ''}" data-a="lspmg" data-v="easy">⚡ Quick calls</button><button class="${G.pmode !== 'easy' ? 'on' : ''}" data-a="lspmg" data-v="pro">📖 Exact plays</button></div>
-    <div class="muted xs">Conference and playoff settings are locked once a career starts. Play calling can be changed any time.</div></div>`;
+    <div class="lbl">Unfinished weekly work (practice, recruiting, team meeting)</div>
+    <div class="chips"><button class="${!G.coach.autoPrep ? 'on' : ''}" data-a="${G.coach.autoPrep ? 'autoprep' : ''}">Ask me before each game</button><button class="${G.coach.autoPrep ? 'on' : ''}" data-a="${G.coach.autoPrep ? '' : 'autoprep'}">Assistants handle it</button></div>
+    <div class="muted xs">Conference and playoff settings are locked once a career starts. Play calling and weekly-work handling can be changed any time.</div></div>`;
+}
+
+/* ---------- weekly prep check before kickoff ---------- */
+function prepGate(next) {
+  if (UI.gatePass) { UI.gatePass = false; return false; }
+  if (!G || !G.coach || G.phase !== 'season') return false;
+  const todo = next === 'simseason' ? [{ k: 'all' }] : weekTodo();
+  if (!todo.length || (next === 'simseason' && G.coach.autoPrep)) return false;
+  if (G.coach.autoPrep) { const did = assistWeek(); if (did.length) toast('Assistants handled ' + did.join(', ')); save(); return false; }
+  UI.wk = { next }; renderModal(); return true;
+}
+function prepSheet() {
+  const next = UI.wk.next, g = userGame(), o = g ? tn(g.h === G.user ? g.a : g.h) : null;
+  const S = staffOf(), oc = S.oc ? S.oc.n : 'your OC', dc = S.dc ? S.dc.n : 'your DC';
+  if (next === 'simseason') return `<div class="sheet"><div class="row sb"><h3 style="margin:0">Sim the rest of the season?</h3><button class="btn sm ghost" data-a="wkclose">✕</button></div>
+    <p class="muted sm">You won't be running practices, recruiting calls or team meetings yourself for these weeks.</p>
+    <div class="todo"><div><b>🏋️ Practice</b><span>Your coordinators game-plan each opponent (slightly less effective than you).</span></div><div><b>📞 Recruiting</b><span>Assistants call the top names on your board every week.</span></div><div><b>📣 Team meetings</b><span>Staff-led meetings keep the locker room steady.</span></div></div>
+    <button class="btn big full" data-a="wkgo" data-v="assist">🧑‍🏫 Let the assistants handle it and sim</button>
+    <button class="btn full ghost" data-a="wkclose" style="margin-top:8px">Cancel</button></div>`;
+  const todo = weekTodo(), ic = { prac: '🏋️', rec: '📞', meet: '📣' };
+  const how = { prac: `${oc} and ${dc} pick the focus from the scouting report (a little less effective than when you run it).`, rec: 'Assistants call the top names on your board and good fits for your program.', meet: 'Staff-led meeting: small morale bump, no risk of it falling flat.' };
+  return `<div class="sheet"><div class="row sb"><h3 style="margin:0">Before kickoff${o ? ' vs ' + esc(o.name) : ''}</h3><button class="btn sm ghost" data-a="wkclose">✕</button></div>
+    <p class="muted sm">You haven't finished this week's work:</p>
+    <div class="todo">${todo.map(t => `<div><b>${ic[t.k]} ${t.n}</b><span>${esc(t.d)}</span><span class="xs tdas">🧑‍🏫 ${esc(how[t.k])}</span></div>`).join('')}</div>
+    <button class="btn big full" data-a="wkgo" data-v="assist">🧑‍🏫 Continue: let the assistants do it</button>
+    <button class="btn full ghost" data-a="wkgo" data-v="self" style="margin-top:8px">✋ Go back and do it myself</button>
+    <button class="lnk xs" data-a="wkgo" data-v="assist" data-t="always" style="display:block;margin:12px auto 0">Always let the assistants handle unfinished work</button></div>`;
 }
 
 /* ================= PLAY ANIMATION v2 — steering-based player movement =================
