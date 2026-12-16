@@ -114,6 +114,32 @@ h3{margin:0 0 10px;font-size:16px}
 .lg{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.lg.note{color:var(--mut);font-weight:700;text-align:center;font-size:12.5px}
 .lg.score{background:linear-gradient(90deg,rgba(240,180,41,.14),transparent);padding-left:6px;border-radius:6px}.lg.bigp div:last-child{font-weight:700}
 .lsit{font-size:11.5px;color:var(--mut);margin-bottom:2px}
+.pf.xxl{width:132px;height:145px;display:block;margin:0 auto}
+.hzw{background:radial-gradient(120% 60% at 50% 0%,#2a2340 0%,#0d0f1a 55%,#07080d 100%)}
+.hzhd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#e9d9a6;border-bottom:1px solid #3a3150;background:#0b0c14cc}
+.hzht{flex:1;text-align:center;white-space:nowrap}.hzlive{white-space:nowrap;color:#ff5a5f;animation:hzbl 1.2s infinite}@keyframes hzbl{50%{opacity:.35}}
+.hzbody{flex:1;overflow-y:auto;padding:12px 14px 40px;-webkit-overflow-scrolling:touch}
+.hzstage{position:relative;text-align:center;padding:14px 0 8px;margin-bottom:8px}.hzstage>*{position:relative}
+.hzspot{position:absolute!important;left:50%;top:-30px;width:260px;height:320px;transform:translateX(-50%);background:radial-gradient(50% 60% at 50% 40%,#fff4c233,#fff4c200 70%);pointer-events:none}
+.hzspot.gold{background:radial-gradient(50% 60% at 50% 40%,#ffd75e55,#ffd75e00 70%)}
+.hzt{width:130px;height:162px;display:block;margin:0 auto;filter:drop-shadow(0 6px 18px #e4b23a55)}.hztsm .hzt{width:84px;height:105px;margin-top:8px}
+.hztitle{font-family:Georgia,serif;font-size:24px;font-weight:700;color:#f3dc92;margin:6px 0 2px;text-align:center}
+.hzin{opacity:0;animation:hzfade .6s ease forwards}@keyframes hzfade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hzfin{background:#151a29;border:1px solid #2c3350;border-radius:16px;padding:12px;margin-bottom:10px}.hzfin.mine{border-color:var(--good);box-shadow:0 0 0 1px var(--good) inset}
+.hzbox{display:flex;gap:6px;margin-top:10px}.hzbox>div{flex:1;background:#0d1120;border-radius:10px;padding:7px 4px;text-align:center}.hzbox b{display:block;font-size:16px;color:#f3dc92;font-variant-numeric:tabular-nums}.hzbox span{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.hzpod{display:flex;flex-direction:column;align-items:center}.hzlect{margin-top:-6px;width:120px;height:58px;border-radius:6px 6px 2px 2px;background:linear-gradient(#3a2a12,#1d1508);border-top:4px solid #c9a227;color:#e4b23a;font:700 14px Georgia,serif;letter-spacing:.2em;display:flex;align-items:center;justify-content:center}
+.hzq{font-family:Georgia,serif;font-size:16px;line-height:1.45;color:#efe6cc;background:#12162299;border-left:3px solid #c9a227;padding:9px 12px;border-radius:0 10px 10px 0;margin:8px 0}
+.hzrow{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.hzrow.drum .pf{animation:hzdrum .9s ease-in-out infinite alternate;filter:brightness(.6)}@keyframes hzdrum{to{filter:brightness(1.15);transform:translateY(-4px)}}
+.hzstage.dark{padding-top:40px;min-height:420px}.hzenv{font-size:54px;animation:hzshake .25s infinite alternate}@keyframes hzshake{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.hzsweep{position:absolute!important;inset:0;background:conic-gradient(from 200deg at 50% -10%,#fff0 0deg,#fff3 14deg,#fff0 28deg);animation:hzsw 1.6s ease-in-out infinite alternate;pointer-events:none}@keyframes hzsw{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+.hzbtn,.btn.hzgold{background:linear-gradient(#f0c75a,#b8871d);color:#2a1d04}
+.hzpop{animation:hzpop .9s cubic-bezier(.2,1.6,.4,1) both;border-radius:50%;box-shadow:0 0 0 4px #e4b23a,0 0 40px #e4b23a88}@keyframes hzpop{from{transform:scale(.2);opacity:0}}
+.hzname{font-family:Georgia,serif;font-size:30px;font-weight:700;color:#fff;margin-top:10px;text-align:center;animation:hzfade .7s .5s both}
+.hztag{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#f3dc92;font-weight:800;margin-top:4px;text-align:center}
+.hzconf{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}.hzconf i{position:absolute;top:-12px;width:7px;height:12px;border-radius:2px;animation:hzfall linear 2 forwards}@keyframes hzfall{to{transform:translateY(105vh) rotate(720deg)}}
+.hzvt{background:#0d1120;border-radius:12px;padding:4px 10px}.hzvr{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #222a40;font-size:13px;font-variant-numeric:tabular-nums}.hzvr:last-child{border:0}.hzvr>span:not(.grow),.hzvr>b{width:34px;text-align:right}.hzvr>b{width:46px}.hzvr.hd{font-size:10px;color:var(--mut);text-transform:uppercase}.hzvr.w b{color:#f3dc92}.hzvr.mine{background:#2fbf7114}
+.hzw .bub{background:#151a29;padding:9px;border-radius:12px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -171,7 +197,7 @@ const WEEK_NAMES = i => i < REG_WEEKS ? 'Week ' + (i + 1) : ['Championship Week'
 let G = null;
 const other = s => s === 'h' ? 'a' : 'h';
 const teamName = t => t.name + ' ' + t.mascot;
-function newStats() { return { pa:0, pc:0, py:0, ptd:0, int:0, ra:0, ry:0, rtd:0, rec:0, rcy:0, rctd:0 }; }
+function newStats() { return { pa:0, pc:0, py:0, ptd:0, int:0, ra:0, ry:0, rtd:0, rec:0, rcy:0, rctd:0, tk:0, sk:0, di:0 }; }
 
 function mkPlayer(pos, yr, prestige, ovr) {
   if (ovr == null) { const base = 44 + prestige * 0.27 + (yr - 1) * 4; ovr = Math.round(clamp(gauss(base, 6), 36, 95)); }
@@ -274,7 +300,7 @@ const fmtClock = c => Math.floor(c / 60) + ':' + String(c % 60).padStart(2, '0')
 function newGameState(ht, at, g) {
   const ctx = g ? matchupCtx(g) : null;
   const mk = (t, s) => {
-    const dc = {}; for (const p of ['QB','RB','WR','TE','K','P']) dc[p] = depth(t, p);
+    const dc = {}; for (const p of ['QB','RB','WR','TE','K','P','DL','LB','CB','S']) dc[p] = depth(t, p);
     const r = ratings(t); let form = 0;
     if (ctx) { form = gauss(0, CAL.formSd * consistency(t)) + poiseShift(t, g); boostR(r, ctx[s + 'Sum'] + form); }
     const rg = { ...r }; boostR(rg, -4);
@@ -317,6 +343,15 @@ function endQuarter(st) {
 function fieldPos(st) { const o = st[st.poss].t.abbr, d = st[other(st.poss)].t.abbr; return st.ball < 50 ? o + ' ' + st.ball : st.ball > 50 ? d + ' ' + (100 - st.ball) : '50'; }
 function sitText(st) { return ['1st','2nd','3rd','4th'][st.down - 1] + ' & ' + (st.togo >= 100 - st.ball ? 'Goal' : st.togo) + ' at ' + fieldPos(st); }
 function add(st, p, k, v = 1) { if (!p) return; (st.ps[p.id] || (st.ps[p.id] = newStats()))[k] += v; }
+const DEF_N = { DL: 4, LB: 3, CB: 3, S: 2 };
+function pickDef(D, ws) {
+  let s = 0; for (const x of ws) s += x[1]; let v = R() * s, pos = ws[0][0];
+  for (const [p, w] of ws) { v -= w; if (v <= 0) { pos = p; break; } }
+  const arr = ((D.dc || {})[pos] || []).slice(0, DEF_N[pos] || 2); if (!arr.length) return null;
+  let t = 0; const wt = arr.map(p => { const x = Math.pow(Math.max(40, p.ovr) / 70, 4); t += x; return x; }); let u = R() * t;
+  for (let i = 0; i < arr.length; i++) { u -= wt[i]; if (u <= 0) return arr[i]; } return arr[0];
+}
+const TK_RUN = [['LB', 42], ['S', 17], ['DL', 26], ['CB', 15]], TK_PASS = [['CB', 38], ['S', 32], ['LB', 30]], SK_W = [['DL', 62], ['LB', 30], ['S', 4], ['CB', 4]], INT_W = [['CB', 50], ['S', 35], ['LB', 15]];
 function pickCarrier(O) { const r = R(); return r < .68 ? O.dc.RB[0] : r < .9 ? (O.dc.RB[1] || O.dc.RB[0]) : O.dc.QB[0]; }
 function pickTarget(O) { const c = [O.dc.WR[0], O.dc.WR[1], O.dc.WR[2], O.dc.TE[0], O.dc.RB[0]], w = [.3,.23,.15,.17,.15].map((x, i) => c[i] && c[i].feat === G.year ? x * 2.2 : x); const ci = [], wi = []; c.forEach((p, i) => { if (p) { ci.push(p); wi.push(w[i]); } }); return wpick(ci, wi); }
 function gain(st, y) {
@@ -371,7 +406,7 @@ function play(st, oc, dc) {
     } else {
       add(st, c, 'ra'); add(st, c, 'ry', y);
       e.txt = `${sn(c)} ${PO ? 'on the ' + PO.n.toLowerCase() : oc === 'ir' ? 'up the middle' : 'around the edge'} for ${yt(y)}.`;
-      const res = gain(st, y); if (res === 'td') add(st, c, 'rtd'); if (y >= 20) e.big = true;
+      const res = gain(st, y); if (res === 'td') add(st, c, 'rtd'); else add(st, pickDef(D, TK_RUN), 'tk'); if (y >= 20) e.big = true;
       afterGain(st, res, e);
     }
   } else if (oc === 'sp' || oc === 'mp' || oc === 'dp') {
@@ -386,24 +421,24 @@ function play(st, oc, dc) {
     const qb = O.dc.QB[0];
     if (R() < sk) {
       const y = -ri(3, 9); time = ri(28, 38); e.an.k = 'sack'; e.an.y = y;
-      e.txt = `${sn(qb)} sacked for a loss of ${-y}.`;
+      { const sd = pickDef(D, SK_W); add(st, sd, 'sk'); add(st, sd, 'tk'); e.txt = `${sn(qb)} sacked for a loss of ${-y}${sd ? ' by ' + sn(sd) : ''}.`; }
       afterGain(st, gain(st, y), e);
     } else {
       add(st, qb, 'pa');
       const [tg, slot] = pickTargetP(O, PO), air = M.hail ? Math.round(gauss(44, 5)) : Math.max(1, Math.round(gauss(B.m, B.sd)));
       e.an.slot = slot; e.an.air = Math.min(air, 100 - st.ball);
       if (R() < ip) {
-        add(st, qb, 'int'); st.to[os]++; time = ri(8, 15); e.big = true;
+        add(st, qb, 'int'); st.to[os]++; time = ri(8, 15); e.big = true; const ib = pickDef(D, INT_W); add(st, ib, 'di');
         const spot = st.ball + air;
         e.an.k = 'int';
         if (R() < .04 && spot < 100) { e.an.k = 'pick6'; D.sc += 7; e.sc = true; e.txt = `${sn(qb)} INTERCEPTED and returned for a ${D.t.abbr} TOUCHDOWN!`; afterScore(st, ds); }
-        else { e.txt = `${sn(qb)} pass intended for ${sn(tg)} INTERCEPTED by ${D.t.abbr}!`; changePoss(st, ds, spot >= 100 ? 20 : 100 - spot + ri(0, 18)); }
+        else { e.txt = `${sn(qb)} pass intended for ${sn(tg)} INTERCEPTED by ${ib ? sn(ib) + ', ' : ''}${D.t.abbr}!`; changePoss(st, ds, spot >= 100 ? 20 : 100 - spot + ri(0, 18)); }
       } else if (R() < cp) {
         let y = air; if (R() < yac) y += ri(8, 40); if (R() < M.big * CAL.pm) y += ri(10, 35);
         y = Math.min(y, 100 - st.ball); time = ri(29, 42); e.an.k = 'comp'; e.an.y = y; e.an.air = Math.min(air, y);
         add(st, qb, 'pc'); add(st, qb, 'py', y); add(st, tg, 'rec'); add(st, tg, 'rcy', y);
         e.txt = `${sn(qb)} ${PO ? '(' + PO.n + ')' : oc === 'sp' ? 'short pass' : oc === 'mp' ? 'pass' : 'deep shot'} to ${sn(tg)} for ${yt(y)}.`;
-        const res = gain(st, y); if (res === 'td') { add(st, qb, 'ptd'); add(st, tg, 'rctd'); } if (y >= 25) e.big = true;
+        const res = gain(st, y); if (res === 'td') { add(st, qb, 'ptd'); add(st, tg, 'rctd'); } else add(st, pickDef(D, TK_PASS), 'tk'); if (y >= 25) e.big = true;
         afterGain(st, res, e);
       } else {
         time = ri(5, 8); e.an.k = 'inc';
@@ -639,7 +674,7 @@ function finishWeek() {
   if (G.week === RW + 1 && G.coach) earlySigningDay();
   computeRankings();
   if (G.week === RW) makeCCG();
-  else if (G.week === RW + 1) makePlayoff();
+  else if (G.week === RW + 1) { makePlayoff(); trophyVote(); }
   else if (G.week === RW + 2) makeR2();
   else if (G.week === RW + 3) makeQF();
   else if (G.week === RW + 4) makeSF();
@@ -715,6 +750,10 @@ function poyScore(p, t) {
   if (p.pos === 'QB') v = s.py / 25 + s.ptd * 4 - s.int * 3 + s.ry / 15 + s.rtd * 5;
   else if (p.pos === 'RB') v = s.ry / 12 + s.rtd * 5 + s.rcy / 20;
   else if (p.pos === 'WR' || p.pos === 'TE') v = s.rcy / 12 + s.rctd * 5;
+  else if (p.pos === 'DL' || p.pos === 'LB') v = (s.sk || 0) * 8 + (s.tk || 0) / 3 + (s.di || 0) * 14 - 25;
+  else if (p.pos === 'CB' || p.pos === 'S') v = (s.di || 0) * 20 + (s.tk || 0) / 4 + (s.sk || 0) * 6 - 25;
+  if (v <= 0) return 0;
+  v *= ({ QB: 1, RB: 1.33, WR: 1.6, TE: 1.75 })[p.pos] || 2.6;  // judge production against each position's elite level
   return v + t.w * 6 + (t.rk <= 10 ? 15 : 0);
 }
 function endSeason() {
@@ -789,6 +828,7 @@ function endSeason() {
   const cand = [];
   for (const t of G.teams) for (const p of t.roster) { const sc = poyScore(p, t); if (sc > 0) cand.push({ n: p.n, pos: p.pos, tid: t.id, sc, line: statLineE(p) }); }
   cand.sort((a, b) => b.sc - a.sc);
+  if (G.hz && G.hz.y === G.year) { cand.length = 0; for (const f of G.hz.fin) cand.push({ n: f.n, pos: f.pos, tid: f.tid, sc: f.pts, line: f.line }); }
   // draft declarations
   const draft = [];
   for (const t of G.teams) for (const p of t.roster) {
@@ -808,6 +848,7 @@ function endSeason() {
 function statLineE(p) { const s = p.s;
   if (p.pos === 'QB') return `${s.py} pass yds, ${s.ptd} TD, ${s.int} INT` + (s.ry > 300 ? `, ${s.ry} rush yds` : '');
   if (p.pos === 'RB') return `${s.ry} rush yds, ${s.rtd} TD`;
+  if (DEF_N[p.pos]) return `${s.tk || 0} tackles, ${s.sk || 0} sacks, ${s.di || 0} INT`;
   return `${s.rec} rec, ${s.rcy} yds, ${s.rctd} TD`; }
 function acceptOffer(tid) {
   const old = G.user, wasFired = G.recap.fired; G.user = tid; G.teams[tid].hc = null; G.vac = G.vac.filter(x => x !== tid);
@@ -1543,7 +1584,7 @@ function socialWeek() {
   if (w === 6 || w === 10) {
     const c = []; for (const t of G.teams) for (const p of t.roster) { const s = poyScore(p, t); if (s > 0) c.push([s, p, t]); }
     c.sort((a, b) => b[0] - a[0]);
-    post(MEDIA.writer, `Player of the Year race, ${w === 6 ? 'midseason' : 'November'} check-in:\n\n1. ${c[0][1].n}, ${c[0][2].name} (${statLineE(c[0][1])})\n2. ${c[1][1].n}, ${c[1][2].name}\n3. ${c[2][1].n}, ${c[2][2].name}`, { tids: [c[0][2].id, c[1][2].id, c[2][2].id], imp: 4, media: '📊 Graphic' });
+    post(MEDIA.writer, `${TROPHY.n} race, ${w === 6 ? 'midseason' : 'November'} check-in:\n\n1. ${c[0][1].n}, ${c[0][2].name} (${statLineE(c[0][1])})\n2. ${c[1][1].n}, ${c[1][2].name}\n3. ${c[2][1].n}, ${c[2][2].name}`, { tids: [c[0][2].id, c[1][2].id, c[2][2].id], imp: 4, media: '📊 Graphic' });
   }
   // previews of next week
   previewNext();
@@ -1597,7 +1638,7 @@ function socialSeasonEnd() {
   const ch = G.teams[G.champ], r = G.recap;
   post(MEDIA.report, `🏆 ${ch.name.toUpperCase()} ARE NATIONAL CHAMPIONS (${ch.w}-${ch.l}).`, { tids: [ch.id], imp: 5, media: '🎥 Trophy celebration', cat: 'nat' });
   const p = post(fanOf(ch.id, 'alum'), `I've waited my whole life for this. NATIONAL CHAMPIONS. ${slogan(ch)} 😭🏆 “${almaMater(ch).slice(2).join(' ')}”`, { tids: [ch.id], imp: 4 }); reply(p, fanOf(ch.id), 'Crying with you. 😭'); reply(p, MEDIA.parody, `Congrats ${ch.name}. Expansion to 48 teams announced tomorrow.`);
-  if (r.poy && r.poy[0]) { const w = r.poy[0], t = G.teams[w.tid]; post(MEDIA.writer, `Your Player of the Year: ${w.n}, ${w.pos}, ${t.name}. ${w.line}.`, { tids: [w.tid], imp: 4, media: '📸 Photo' }); }
+  if (r.poy && r.poy[0] && !(G.hz && G.hz.y === G.year)) { const w = r.poy[0], t = G.teams[w.tid]; post(MEDIA.writer, `Your Player of the Year: ${w.n}, ${w.pos}, ${t.name}. ${w.line}.`, { tids: [w.tid], imp: 4, media: '📸 Photo' }); }
   // carousel news -> insider posts with fan reactions
   for (const n of r.news.slice(0, 10)) { const tid = G.teams.find(t => n.s.startsWith(t.name)); const p = post(MEDIA.insider, '🚨 ' + n.s + '.', { tids: tid ? [tid.id] : [], imp: 3, cat: 'carousel' }); if (tid) reply(p, fanOf(tid.id), /fires/.test(n.s) ? pick(['Thank you for everything, coach. Time for a new chapter.', 'FINALLY.', 'Who\'s next? Please make it a home run hire.']) : pick(['Huge loss.', 'Wish him the best.', 'Unbelievable.'])); }
   // draft
@@ -2881,7 +2922,7 @@ function awardsSeason() {
   const top = k => all.reduce((b, x) => (x[1].s[k] || 0) > (b ? b[1].s[k] || 0 : -1) ? x : b, null);
   const out = [];
   const poy = G.recap && G.recap.poy && G.recap.poy[0];
-  if (poy) out.push({ k: 'Player of the Year', tid: poy.tid, n: poy.n, pos: poy.pos });
+  if (poy) out.push({ k: G.hz && G.hz.y === G.year ? TROPHY.n : 'Player of the Year', tid: poy.tid, n: poy.n, pos: poy.pos });
   for (const [k, n] of [['py', 'Golden Arm Award (top passer)'], ['ry', 'Workhorse Award (top rusher)'], ['rcy', 'Sure Hands Award (top receiver)']]) { const x = top(k); if (x) out.push({ k: n, tid: x[0].id, n: x[1].n, pos: x[1].pos, v: x[1].s[k] }); }
   for (const a of out) (G.teams[a.tid].aw = G.teams[a.tid].aw || []).push({ y: G.year, k: a.k, n: a.n, pos: a.pos });
   G.awards = (G.awards || []).concat(out.map(a => ({ ...a, y: G.year }))).slice(-60);
@@ -3300,7 +3341,7 @@ function halftimeShow(st, g) {
   const box = topPerformers(st), bl = s => box[s].qb ? `${box[s].qb.n} is ${box[s].qb.pc}-of-${box[s].qb.pa} for ${box[s].qb.py} yards` : box[s].rb ? `${box[s].rb.n} has ${box[s].rb.ry} rushing yards` : null;
   const lk = lead ? (lead === H ? 'h' : 'a') : 'h'; if (bl(lk)) lines.push([CREW.booth[1], `${bl(lk)}. ${d >= 17 ? `${tr.name} has to completely change the plan in the locker room.` : d >= 8 ? `${tr.name} needs a quick start to the third quarter.` : 'This is anybody\'s game.'}`]);
   lines.push([CREW.panel[1], alerts.length ? `Upset alert! ${alerts.map(x => { const fH = x.line >= 0, dg = G.teams[fH ? x.a : x.h]; return `${dg.name} leads ${G.teams[fH ? x.h : x.a].name} ${Math.max(...x.ht)}-${Math.min(...x.ht)}`; }).join('. ')}.` : 'No upset alerts around the country right now. The favorites are handling business.']);
-  if (st.adj && st.adj.length) lines.push([CREW.side, `From the locker rooms: ${st.adj.slice(0, 2).map(a => a.txt).join(' And ')}`]);
+  if (st.adj && st.adj.length) lines.push([CREW.side[0], `From the locker rooms: ${st.adj.slice(0, 2).map(a => a.txt).join(' And ')}`]);
   if (alerts.length) lines.push([CREW.panel[3], pick(['I TOLD you. I told all of you!', 'Chaos! This is why we love college football!', 'Somebody check on the betting favorites.'])]);
   else lines.push([CREW.panel[0], pick(['The good teams are playing like good teams today.', 'Second halves are where coaching shows up. Watch the adjustments.'])]);
   return { lines, scores: big.map(x => ({ h: x.h, a: x.a, hs: x.ht[0], as: x.ht[1], alert: alerts.includes(x) })) };
@@ -3642,6 +3683,115 @@ function socialStaffMoves(lost) {
 }
 function socialHire(k, c) { const u = G.teams[G.user]; thread(post(beatOf(G.user), `${u.name} has hired ${c.n} as its new ${k === 'oc' ? 'offensive' : 'defensive'} coordinator. ${schemeFor(c)}.`, { tids: [G.user], imp: 3, cat: 'carousel' }), [fanOf(G.user), pick(['Great hire!!', 'Never heard of him but okay', 'Fits what we want to do.'])], [staffAcct(c, k.toUpperCase()), `Fired up to be here. Let's work. ${slogan(u)}`]); }
 
+/* ================= THE GOLDEN HELMET TROPHY: college football's top individual award (original, fictional) =================
+   Voted after Championship Week, presented before the playoff begins. */
+const TROPHY = { n: 'Golden Helmet Trophy', short: 'Golden Helmet', venue: 'the Marquee Theater in New York City' };
+const COMMISH = { n: 'Harlan Whitcomb', role: 'Commissioner, National College Football Association', sk: 1, hs: 28, hc: 9, fh: 0, ac: 4 };
+const HZ_REGIONS = [[0, 'Southeast'], [1, 'Midwest'], [2, 'Southwest'], [3, 'Atlantic'], [4, 'West'], [5, 'Mid-America']];
+function trophyVote() {
+  if (!G || G.hz && G.hz.y === G.year) return;
+  const pool = [];
+  for (const t of G.teams) for (const p of t.roster) { const sc = poyScore(p, t); if (sc > 0) pool.push({ p, t, sc }); }
+  pool.sort((a, b) => b.sc - a.sc);
+  const top = pool.slice(0, 10); if (top.length < 4) return;
+  // 6 voting regions (each leans a little toward its own conferences) + former winners + a fan vote
+  const pts = top.map(() => 0), v = top.map(() => [0, 0, 0]), voters = 870 + 60 + 1;
+  for (let i = 0; i < voters; i++) {
+    const reg = i % 6, ranked = top.map((x, j) => ({ j, s: x.sc * (1 + gauss(0, .11)) * ((x.t.conf % 6) === reg ? 1.05 : 1) * (x.p.pos === 'QB' ? 1.03 : DEF_N[x.p.pos] ? .93 : 1) })).sort((a, b) => b.s - a.s);
+    for (let k = 0; k < 3; k++) { pts[ranked[k].j] += 3 - k; v[ranked[k].j][k]++; }
+  }
+  const all = top.map((x, j) => ({ x, pts: pts[j], v: v[j] })).sort((a, b) => b.pts - a.pts);
+  // finalists: everyone within reach of the leader, 4 to 6 invited
+  const lead = all[0].pts, nFin = clamp(all.filter(a => a.pts >= lead * .22).length, 4, 6);
+  const fin = all.slice(0, nFin).map(({ x, pts, v }) => ({ pid: x.p.id, tid: x.t.id, n: x.p.n, pos: x.p.pos, yr: x.p.yr, num: jerseyNum(x.p), line: statLineE(x.p), st: { ...x.p.s }, w: x.t.w, l: x.t.l, rk: x.t.rk, pts, v }));
+  const others = all.slice(nFin).filter(a => a.pts > 0).map(({ x, pts }) => ({ n: x.p.n, pos: x.p.pos, tid: x.t.id, pts }));
+  const win = fin[0], margin = win.pts - fin[1].pts;
+  G.hz = { y: G.year, fin, others, seen: false, posted: false, margin, share: Math.round(win.v[0] / voters * 100), voters };
+  // effects of winning
+  const wt = G.teams[win.tid], wp = wt.roster.find(p => p.id === win.pid);
+  if (wp) { (wp.tro = wp.tro || []).push(G.year); }
+  wt.prestige = Math.min(99, wt.prestige + 1); wt.fans = Math.min(100, (wt.fans ?? 55) + 2);
+  (G.hzHist = G.hzHist || []).push({ y: G.year, n: win.n, pos: win.pos, tid: win.tid, line: win.line, pts: win.pts });
+  if (G.coach && win.tid === G.user) { story(`🏆 ${win.n} wins the ${G.year} ${TROPHY.n}! Recruits across the country are calling.`); for (const r of G.recruits || []) if (!r.sg && r.S) { const s = r.S.find(x => x.t === G.user); if (s) s.rel = Math.min(100, s.rel + (r.pos === win.pos ? 8 : 3)); } }
+  for (const f of fin) if (f.tid === G.user && G.coach && f !== win) story(`🎟️ ${f.n} was a ${TROPHY.short} finalist — invited to New York.`);
+  if (G.coach) postTrophyFinalists();
+}
+const yrWord = y => ['', 'freshman', 'sophomore', 'junior', 'senior', 'super senior'][y] || 'senior';
+// how analysts frame each finalist's case
+function finalistCase(f) {
+  const s = f.st, t = G.teams[f.tid], rec = `${f.w}-${f.l}`, h = hashStr(f.n + f.y);
+  const opts = f.pos === 'QB' ? [
+      s.ptd >= 38 && `${s.ptd} touchdown passes. That's not a season, that's a highlight reel.`,
+      s.ry >= 500 && `He beat you with his arm and his legs: ${s.ry.toLocaleString()} rushing yards on top of ${s.py.toLocaleString()} passing.`,
+      s.int <= 7 && `${s.py.toLocaleString()} yards and only ${s.int} picks. He just doesn't make mistakes.`,
+      `Ran the most dangerous offense in the country for a ${rec} ${t.name} team.`,
+      `When ${t.name} needed a play, everybody in the stadium knew who was getting the ball.`]
+    : f.pos === 'RB' ? [
+      s.ry >= 2000 && `${s.ry.toLocaleString()} yards on the ground. Defenses knew it was coming and still couldn't stop it.`,
+      s.ra && s.ry / s.ra >= 6.3 && `${(s.ry / s.ra).toFixed(1)} yards a carry. That's a first down every other touch.`,
+      s.rcy >= 350 && `Don't sleep on the receiving work: ${s.rcy} yards out of the backfield. A total weapon.`,
+      `${s.rtd} rushing touchdowns. He was the engine of a ${rec} ${t.name} team.`,
+      `He wore defenses down every Saturday. Fourth quarters belonged to him.`]
+    : f.pos === 'WR' || f.pos === 'TE' ? [
+      `${s.rec} catches for ${s.rcy.toLocaleString()} yards. Every big moment went his way.`,
+      s.rctd >= 14 && `${s.rctd} touchdown catches. In the red zone, he was simply uncoverable.`,
+      `Double coverage, triple coverage, it didn't matter. He still caught it.`]
+    : f.pos === 'CB' || f.pos === 'S' ? [
+      `${s.di} interceptions. Quarterbacks stopped throwing to his side of the field by October.`,
+      `He's the rare defender on this stage, and he earned it. ${s.di} picks and ${s.tk} tackles.`]
+    : [`${s.sk} sacks and ${s.tk} tackles. The rare defender who changed every game plan he saw.`,
+       `Offensive coordinators built their whole week around blocking him. ${s.sk} sacks anyway.`];
+  const ok = opts.filter(Boolean); return ok[h % ok.length];
+}
+function trophyStatBoxes(f) {
+  const s = f.st;
+  if (f.pos === 'QB') return [['Pass yds', s.py], ['TD', s.ptd], ['INT', s.int], ['Comp%', s.pa ? Math.round(s.pc / s.pa * 100) + '%' : '—'], ['Rush yds', s.ry]];
+  if (f.pos === 'RB') return [['Rush yds', s.ry], ['TD', s.rtd], ['YPC', s.ra ? (s.ry / s.ra).toFixed(1) : '—'], ['Rec yds', s.rcy], ['Carries', s.ra]];
+  if (f.pos === 'WR' || f.pos === 'TE') return [['Rec', s.rec], ['Yds', s.rcy], ['TD', s.rctd], ['Y/Rec', s.rec ? (s.rcy / s.rec).toFixed(1) : '—']];
+  return [['Tackles', s.tk || 0], ['Sacks', s.sk || 0], ['INT', s.di || 0]];
+}
+function trophyScript() {
+  const H = G.hz, win = H.fin[0], wt = G.teams[win.tid], host = CREW.booth[0], an = CREW.panel;
+  const fav = H.fin.slice().sort((a, b) => b.v[0] - a.v[0])[0];
+  const intro = [
+    [host, `Good evening and welcome to ${TROPHY.venue} for the ${G.year} ${TROPHY.n} presentation.`],
+    [an[0], `${H.fin.length} finalists, one trophy. Every one of these young men had a season to remember.`],
+    [an[1], H.margin > 900 ? `I'll say this: the numbers point one direction tonight.` : H.margin < 250 ? `This is the closest race I can remember. I genuinely do not know.` : `There's a favorite, but nothing's locked in until that envelope opens.`],
+  ];
+  const speech = [
+    `Thank you, and good evening. On behalf of the National College Football Association, welcome to the ${G.year} ${TROPHY.n} presentation.`,
+    `The ${TROPHY.short} goes to the most outstanding player in college football. ${H.voters} ballots were cast by the national media, past winners and the fans.`,
+    `To our finalists — ${H.fin.map(f => f.n.split(' ').slice(-1)[0]).join(', ')} — you've already made history. Your families, your teammates and your coaches should be very proud.`,
+    `And now, the winner of the ${G.year} ${TROPHY.n} is…`,
+  ];
+  const s = win.st, first = win.n.split(' ')[0];
+  const acc = [
+    `Man… I don't even know what to say. First, I want to thank God and my mom, who's sitting right there. Mom, we did it.`,
+    `To my offensive line — ${win.pos === 'QB' || win.pos === 'RB' ? 'none of this happens without you. This trophy has your names on it too.' : 'and my whole defense — every snap was for y’all.'}`,
+    `Coach ${win.tid === G.user ? G.coach.name : wt.hc ? wt.hc.n.split(' ').slice(-1)[0] : ''}, thank you for believing in a kid nobody was sure about.`,
+    `${wt.name}, this one's for you. And we're not done — we've got a playoff to win.`,
+  ];
+  const react = [
+    [an[2], win.pos === 'QB' ? `Deserved. ${s.py} yards, ${s.ptd} touchdowns, and he was at his best when it mattered most.` : `What a moment for ${first}. ${win.line}.`],
+    [an[3], fav !== win ? `Hold on — ${fav.n} had more first-place votes and STILL lost? Somebody check the ballots!` : H.margin > 900 ? `Landslide! Wasn't even a contest, folks.` : `Whew. My heart can't take that kind of suspense.`],
+  ];
+  return { intro, speech, acc, react, fav };
+}
+function postTrophyFinalists() {
+  const H = G.hz;
+  post(MEDIA.report, `🏆 The ${G.year} ${TROPHY.n} finalists:\n\n${H.fin.map(f => `• ${f.n}, ${f.pos}, ${G.teams[f.tid].name}`).join('\n')}\n\nThe winner will be revealed live from New York before the playoff begins.`, { tids: H.fin.map(f => f.tid), imp: 5, media: '📸 Photo' });
+}
+function postTrophyWinner() {
+  const H = G.hz; if (!H || H.posted) return; H.posted = true;
+  const w = H.fin[0], t = G.teams[w.tid];
+  const p = post(MEDIA.writer, `${w.n} wins the ${G.year} ${TROPHY.n}. ${w.line} for ${t.name} (${w.w}-${w.l}). ${w.v[0]} first-place votes, ${w.pts.toLocaleString()} points. Runner-up: ${H.fin[1].n}.`, { tids: [w.tid], imp: 5, media: '📸 Photo' });
+  if (p && typeof reply === 'function') { reply(p, fanOf(w.tid), pick(['DESERVED. 🏆🏆🏆', 'Greatest player in program history and it isn’t close.', 'Never a doubt!!']));
+    reply(p, fanOf(H.fin[1].tid), pick(['Robbed. Absolutely robbed.', 'Voters only watched one game, apparently.', 'Respect, but we’ll see him in the playoff.'])); }
+  const sp = playerAcct({ n: w.n, id: w.pid }, w.tid);
+  post(sp, pick([`Speechless. Thank you to everybody who believed. This one is for ${t.name}. 🏆`, `God is good. Thank you to my brothers up front. Back to work — playoff time.`]), { tids: [w.tid], imp: 4 });
+}
+function trophyFinish() { if (!G.hz) return; G.hz.seen = true; postTrophyWinner(); }
+
 
 /* ================= UI ================= */
 const KEY = 'gridiron_dynasty_save_v4';
@@ -3674,6 +3824,7 @@ function render() {
   document.documentElement.style.setProperty('--team', tn(G.user).ui);
   $('#tabs').style.display = '';
   renderHeader();
+  if (G.phase === 'season' && G.hz && G.hz.y === G.year && !G.hz.seen && !LIVE && !$('#game').classList.contains('show')) hzOpen();
   const m = $('#main');
   if (G.phase === 'retired') { m.innerHTML = viewLegacy(); return; }
   if (UI.tab === 'sched') UI.tab = 'home';
@@ -3848,6 +3999,7 @@ function viewHome() {
   ${hurt.length ? `<div class="card"><h3>Injury report</h3>${hurt.map(p => `<div class="srow"><div class="wk">${p.pos}</div><div class="grow">${esc(p.n)} <span class="muted sm">${p.ovr} OVR</span></div><span class="tag bad">Out ${p.inj}w</span></div>`).join('')}</div>` : ''}
   <div class="card"><div class="row sb"><div class="row gap"><span class="pf md">${myCoachFace()}</span><div><h3 style="margin:0">Coach ${esc(C.name)}</h3><div class="muted sm">Age ${C.age || '—'} · Season ${C.hist.length + 1} of ${C.cap || 45}</div></div></div>${C.sp ? `<button class="btn sm" data-a="tab" data-v="more">${C.sp} skill pt${C.sp > 1 ? 's' : ''} →</button>` : ''}</div>
    <div class="grid3" style="margin-top:10px"><div><div class="big2">${C.w}-${C.l}</div><div class="muted sm">Career</div></div><div><div class="big2">${coachOvr(C.r)}</div><div class="muted sm">Coach OVR</div></div><div><div class="big2">${C.titles}</div><div class="muted sm">Titles</div></div></div></div>
+  ${trophyHomeCard()}
   ${ccTeaser()}
   ${storyCard(8)}
   ${last.length ? `<div class="card"><h3>Around the nation</h3>${last.map(x => gameLine(x)).join('')}</div>` : ''}
@@ -3921,6 +4073,7 @@ function statLine(p, s) {
   if (p.pos === 'QB' && s.pa) return `${s.pc}/${s.pa}, ${s.py} yds, ${s.ptd} TD, ${s.int} INT`;
   if (s.ra && (p.pos === 'RB' || p.pos === 'QB')) return `${s.ra} car, ${s.ry} yds, ${s.rtd} TD`;
   if (s.rec) return `${s.rec} rec, ${s.rcy} yds, ${s.rctd} TD`;
+  if (s.tk || s.sk || s.di) return `${s.tk || 0} tkl, ${s.sk || 0} sacks, ${s.di || 0} INT`;
   return '';
 }
 
@@ -4181,7 +4334,7 @@ function renderModal() {
   if (!p) { UI.modal = null; el.classList.remove('show'); return; }
   el.classList.add('show');
   const canRS = G.phase === 'season' && !p.rs && (p.rsNow || p.gp <= 4);
-  el.innerHTML = `<div class="sheet"><div class="row sb"><div class="row gap">${pf(p, tn(G.user), "lg")}<div><div class="b big3">${esc(p.n)}</div><div class="muted">${p.pos} · ${yrLbl(p)}${p.st ? ' · ' + p.st + '★ recruit' : ''}${p.portal ? ' · transfer' : ''}</div></div></div><button class="btn sm ghost" data-a="close">Close</button></div><button class="btn sm ghost full" style="margin-top:10px" data-a="lkopen" data-t="p:${p.id}">${UI.edit === "p:" + p.id ? "Done customizing" : "🎨 Customize look"}</button>${UI.edit === "p:" + p.id ? lookEditor("p:" + p.id, lookTarget("p:" + p.id), false) : ""}
+  el.innerHTML = `<div class="sheet"><div class="row sb"><div class="row gap">${pf(p, tn(G.user), "lg")}<div><div class="b big3">${esc(p.n)}</div><div class="muted">${p.pos} · ${yrLbl(p)}${p.tro ? ' · 🏆 ' + p.tro.join(', ') + ' ' + TROPHY.short : ''}${p.st ? ' · ' + p.st + '★ recruit' : ''}${p.portal ? ' · transfer' : ''}</div></div></div><button class="btn sm ghost" data-a="close">Close</button></div><button class="btn sm ghost full" style="margin-top:10px" data-a="lkopen" data-t="p:${p.id}">${UI.edit === "p:" + p.id ? "Done customizing" : "🎨 Customize look"}</button>${UI.edit === "p:" + p.id ? lookEditor("p:" + p.id, lookTarget("p:" + p.id), false) : ""}
    <div class="grid3" style="margin:14px 0"><div><div class="big2 ${oc(p.ovr)}">${p.ovr}</div><div class="muted sm">Overall</div></div><div><div class="big2">${grade(p.pot)}</div><div class="muted sm">Potential</div></div><div><div class="big2">${p.gp || 0}</div><div class="muted sm">Games this yr</div></div></div>
    ${p.inj ? `<p class="L">Injured — out ${p.inj} more week${p.inj > 1 ? 's' : ''}.</p>` : ''}
    <div class="lbl">This season</div><div>${statLine(p, p.s) || '<span class="muted">No stats</span>'}</div>
@@ -4763,6 +4916,9 @@ function act2(a, el, id, v) {
     case 'dreset': resetDepth(u, v || null); save(); render(); return true;
     case 'hv2': UI.hv2 = v; render(); return true;
     case 'coachinfo': UI.cmod = id; renderModal(); return true;
+    case 'hzgo': UI.hzs = +v; clearTimeout(HZT); renderHz(); return true;
+    case 'hzopen': hzOpen(); return true;
+    case 'hzdone': clearTimeout(HZT); trophyFinish(); save(); $('#game').classList.remove('show'); $('#game').innerHTML = ''; UI.tab = 'home'; render(); window.scrollTo(0, 0); return true;
     case 'h2h': UI.h2h = id; render(); return true;
     case 'rsc': UI.rsc = v; render(); return true;
     case 'meetdon': { const d = donorsOf(u).find(x => x.id === +v); const r = d ? meetDonor(d) : 'Not found.'; toast(typeof r === 'string' ? r : `${d.n.split(' ')[0]} enjoyed the meeting (+${r} mood).`); save(); render(); return true; }
@@ -4826,6 +4982,60 @@ function identityCard() {
     <p class="muted sm">How your sideline decisions play out in sims. Set 4th-down style and tempo in your Game Plan; Game Day and coordinator fit sharpen clock work and halftime adjustments.</p>
     ${phBars(ph)}
     ${tree.length ? `<div class="lbl">Your coaching tree</div>${tree.map(x => `<div class="srow"><span class="pf sm">${coachFace(x.hc, x)}</span><span class="grow">${esc(x.hc.n)}</span><span class="muted sm">${esc(x.name)} · ${x.w}-${x.l}</span></div>`).join('')}` : `<p class="muted sm">No coaching tree yet — when your coordinators get hired away as head coaches, they show up here.</p>`}</div>`;
+}
+
+/* ---------- Golden Helmet Trophy ceremony (full-screen event) ---------- */
+let HZT = null;
+function trophySVG(y) {
+  const k = 'g' + Math.floor(Math.random() * 1e8);
+  return `<svg viewBox="0 0 120 150" class="hzt" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${k}a" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff6c2"/><stop offset=".42" stop-color="#e4b23a"/><stop offset="1" stop-color="#7d5610"/></linearGradient><linearGradient id="${k}b" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6e4020"/><stop offset="1" stop-color="#2f1a0b"/></linearGradient></defs>
+    <ellipse cx="60" cy="96" rx="40" ry="5" fill="#000" opacity=".35"/>
+    <path d="M18 70 Q16 26 58 20 Q98 18 102 56 L103 68 Q93 64 85 70 L84 84 L40 88 Q22 86 18 70 Z" fill="url(#${k}a)"/>
+    <path d="M30 34 Q58 14 92 34" stroke="#fffbe0" stroke-width="5" fill="none" opacity=".55"/>
+    <circle cx="66" cy="66" r="4.5" fill="#8a6214"/><path d="M84 58 L114 58 M84 69 L114 69 M84 80 L110 80 M112 54 Q118 68 110 84" stroke="#b78a22" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <rect x="34" y="92" width="52" height="8" rx="2" fill="url(#${k}a)"/><rect x="24" y="100" width="72" height="42" rx="3" fill="url(#${k}b)"/>
+    <rect x="38" y="110" width="44" height="22" rx="2" fill="url(#${k}a)"/><text x="60" y="119" text-anchor="middle" font-family="Georgia,serif" font-size="6.2" font-weight="700" fill="#4a3208">GOLDEN HELMET</text><text x="60" y="128.5" text-anchor="middle" font-family="Georgia,serif" font-size="7.5" font-weight="700" fill="#4a3208">${y}</text></svg>`;
+}
+function hzFace(f) { const t = G.teams[f.tid], p = t.roster.find(x => x.id === f.pid) || { n: f.n, id: f.pid, pos: f.pos, num: f.num }; return playerFace(p, t); }
+const hzBub = ([c, txt], d = 0) => `<div class="bub hzin" style="animation-delay:${d}ms"><span class="pf sm">${crewFace(c)}</span><div><div class="xs b">${esc(c.n)}</div><div class="sm">${esc(txt)}</div></div></div>`;
+const hzOrder = H => H.fin.slice().sort((a, b) => a.n.split(' ').slice(-1)[0].localeCompare(b.n.split(' ').slice(-1)[0]));  // alphabetical: no spoilers
+function hzOpen() { if (!G.hz) return; UI.hzs = 0; $('#game').classList.add('show'); renderHz(); }
+function renderHz() {
+  const H = G.hz; if (!H) return; const S = trophyScript(), s = UI.hzs || 0, win = H.fin[0], wt = G.teams[win.tid];
+  const head = `<div class="hzhd"><span class="hzlive">● LIVE</span><span class="hzht">${esc(TROPHY.short)} Trophy · ${G.year}</span>${s < 4 ? `<a class="lnk xs" data-a="hzgo" data-v="4">Skip ›</a>` : '<span></span>'}</div>`;
+  const chip0 = t => `<span class="tchip" style="background:${t.color};color:${t.fg}">${esc(t.abbr)}</span>`;
+  let body = '';
+  if (s === 0) body = `<div class="hzstage"><div class="hzspot"></div>${trophySVG(G.year)}<div class="hztitle">The ${G.year} ${esc(TROPHY.n)}</div><div class="muted sm" style="text-align:center">Live from ${esc(TROPHY.venue)} · ${H.fin.length} finalists invited</div></div>
+    ${S.intro.map((l, i) => hzBub(l, 300 + i * 700)).join('')}
+    <button class="btn big full hzin" style="animation-delay:2400ms" data-a="hzgo" data-v="1">Meet the finalists →</button>`;
+  else if (s === 1) body = `<div class="lbl" style="margin-top:4px">The finalists</div>${hzOrder(H).map((f, i) => { const t = G.teams[f.tid], mine = f.tid === G.user, an = CREW.panel[i % 3];
+      return `<div class="hzfin hzin ${mine ? 'mine' : ''}" style="animation-delay:${i * 260}ms"><div class="row gap"><span class="pf lg">${hzFace(f)}</span><div class="grow"><div class="b big3">${esc(f.n)}</div><div class="muted sm">${f.pos} · ${yrWord(f.yr).replace(/^./, c => c.toUpperCase())} · #${f.num}</div><div class="sm">${chip0(t)} ${t.rk <= 25 ? '#' + t.rk + ' ' : ''}${esc(t.name)} · ${f.w}-${f.l}</div></div>${mine ? '<span class="pill good">YOUR PLAYER</span>' : ''}</div>
+        <div class="hzbox">${trophyStatBoxes(f).map(([k, v]) => `<div><b>${typeof v === 'number' ? v.toLocaleString() : v}</b><span>${k}</span></div>`).join('')}</div>
+        <div class="bub" style="margin:6px 0 0"><span class="pf sm">${crewFace(an)}</span><div><div class="xs b">${esc(an.n)}</div><div class="sm">${esc(finalistCase(f))}</div></div></div></div>`; }).join('')}
+    <button class="btn big full" data-a="hzgo" data-v="2">The commissioner takes the stage →</button>`;
+  else if (s === 2) body = `<div class="hzstage"><div class="hzspot"></div><div class="hzpod"><span class="pf xl hzin">${faceSVG(crewLook(COMMISH), { kind: 'media', color: '#1b2230', tie: '#c9a227', bg: '#0c1220' })}</span><div class="hzlect">NCFA</div></div><div class="b" style="text-align:center">Commissioner ${esc(COMMISH.n)}</div><div class="muted xs" style="text-align:center">${esc(COMMISH.role)}</div></div>
+    ${S.speech.map((l, i) => `<div class="hzq hzin" style="animation-delay:${400 + i * 1100}ms">“${esc(l)}”</div>`).join('')}
+    <div class="hzrow hzin" style="animation-delay:${400 + S.speech.length * 1100}ms">${hzOrder(H).map(f => `<span class="pf md">${hzFace(f)}</span>`).join('')}</div>
+    <button class="btn big full hzin hzgold" style="animation-delay:${600 + S.speech.length * 1100}ms" data-a="hzgo" data-v="3">✉️ Open the envelope</button>`;
+  else if (s === 3) { body = `<div class="hzstage dark"><div class="hzsweep"></div><div class="hzenv">✉️</div><div class="hztitle">And the winner is…</div><div class="hzrow drum">${hzOrder(H).map((f, i) => `<span class="pf lg" style="animation-delay:${i * 180}ms">${hzFace(f)}</span>`).join('')}</div><div class="muted sm" style="text-align:center">🥁 The room goes silent.</div></div>`;
+    clearTimeout(HZT); HZT = setTimeout(() => { if (UI.hzs === 3 && $('#game').classList.contains('show')) { UI.hzs = 4; renderHz(); } }, 3000); }
+  else { const mine = win.tid === G.user;
+    body = `<div class="hzconf">${Array.from({ length: 46 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${[wt.color, '#e4b23a', '#fff', wt.ui || wt.color][i % 4]};animation-delay:${(i % 9) * 140}ms;animation-duration:${2.4 + (i % 5) * .35}s"></i>`).join('')}</div>
+      <div class="hzstage win"><div class="hzspot gold"></div><span class="pf xxl hzpop">${hzFace(win)}</span><div class="hzname">${esc(win.n)}</div><div class="sm" style="text-align:center">${chip0(wt)} ${win.pos} · ${esc(wt.name)}</div><div class="hztag">wins the ${G.year} ${esc(TROPHY.n)}</div>${mine ? '<div class="pill good" style="margin:6px auto 0;display:table">🎉 YOUR PLAYER!</div>' : ''}<div class="hztsm">${trophySVG(G.year)}</div></div>
+      <div class="hzbox">${trophyStatBoxes(win).map(([k, v]) => `<div><b>${typeof v === 'number' ? v.toLocaleString() : v}</b><span>${k}</span></div>`).join('')}</div>
+      <div class="lbl">Acceptance speech</div><div class="bub"><span class="pf sm">${hzFace(win)}</span><div><div class="xs b">${esc(win.n)}</div>${S.acc.map(l => `<div class="sm" style="margin-bottom:4px">${esc(l)}</div>`).join('')}</div></div>
+      ${S.react.map((l, i) => hzBub(l, 600 + i * 500)).join('')}
+      <div class="lbl">Final voting · ${H.voters} ballots (3-2-1 points)</div>
+      <div class="hzvt"><div class="hzvr hd"><span class="grow">Player</span><span>1st</span><span>2nd</span><span>3rd</span><span>Pts</span></div>${H.fin.map((f, i) => `<div class="hzvr ${i === 0 ? 'w' : ''} ${f.tid === G.user ? 'mine' : ''}"><span class="grow"><b>${i + 1}. ${esc(f.n)}</b> <span class="muted xs">${f.pos}, ${esc(G.teams[f.tid].abbr)}</span></span><span>${f.v[0]}</span><span>${f.v[1]}</span><span>${f.v[2]}</span><b>${f.pts.toLocaleString()}</b></div>`).join('')}</div>
+      ${H.others.length ? `<div class="muted xs" style="margin-top:6px">Also receiving votes: ${H.others.map(o => `${esc(o.n)} (${esc(G.teams[o.tid].abbr)}) ${o.pts}`).join(' · ')}</div>` : ''}
+      <button class="btn big full" style="margin-top:14px" data-a="hzdone">${H.seen ? 'Close' : 'On to the playoff →'}</button>`; }
+  $('#game').innerHTML = `<div class="gwrap hzw">${head}<div class="hzbody">${body}</div></div>`;
+  const b = $('#game .hzbody'); if (b) b.scrollTop = 0;
+}
+function trophyHomeCard() {
+  const H = G.hz; if (!H || H.y !== G.year || !H.seen || G.phase !== 'season') return '';
+  const w = H.fin[0], t = G.teams[w.tid];
+  return `<div class="card row sb"><div class="row gap"><span class="pf md">${hzFace(w)}</span><div><b>🏆 ${esc(TROPHY.n)}</b><div class="sm">${esc(w.n)}, ${w.pos} · ${esc(t.name)}</div><div class="muted xs">${w.line}</div></div></div><button class="btn sm ghost" data-a="hzopen">Rewatch</button></div>`;
 }
 
 </script>
