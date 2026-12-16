@@ -8,10 +8,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Gridiron">
 <meta name="theme-color" content="#0b1016">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
-
 <title>Gridiron Dynasty</title>
 <style>
 :root{--bg:#0b1016;--card:#151d27;--card2:#1c2633;--line:#263243;--txt:#e9eef5;--mut:#8a99ad;--team:#2f7de1;--good:#2fbf71;--warn:#f0b429;--bad:#e5484d;--turf:#1f6b3a}
@@ -61,6 +57,7 @@ h3{margin:0 0 10px;font-size:16px}
 .srow:last-child{border:0}.srow.cur{background:rgba(47,125,225,.10)}.srow.me{background:color-mix(in srgb,var(--team) 18%,transparent)}.srow.hd{color:var(--mut);font-size:12px}
 .wk{width:30px;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}.cc{width:44px;text-align:right;font-variant-numeric:tabular-nums}
 .W{color:var(--good);font-weight:800}.L{color:var(--bad);font-weight:800}
+.lnk{color:var(--team);font-weight:700;cursor:pointer;text-decoration:underline}ul.tight{margin:4px 0 8px;padding-left:18px}ul.tight li{margin:3px 0;font-size:14px}
 .rts{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;margin-bottom:8px}
 .o-e{color:#4ade80}.o-g{color:#a3e635}.o-a{color:var(--warn)}.o-l{color:#f87171}
 .posh{font-weight:800;color:var(--mut);font-size:12px;letter-spacing:1px;padding:6px 12px}
@@ -118,6 +115,9 @@ h3{margin:0 0 10px;font-size:16px}
 .lg.score{background:linear-gradient(90deg,rgba(240,180,41,.14),transparent);padding-left:6px;border-radius:6px}.lg.bigp div:last-child{font-weight:700}
 .lsit{font-size:11.5px;color:var(--mut);margin-bottom:2px}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 </head>
 <body>
 <header id="top"></header>
@@ -222,7 +222,7 @@ const COACH_LABEL = { off:'Offense', def:'Defense', rec:'Recruiting', dev:'Devel
 function mkCoach(prestige, hire) {
   const base = 42 + prestige * .38, c = { n: pick(FIRST) + ' ' + pick(LAST), age: ri(36, 62), w:0, l:0, yrs:0, titles:0, hot:0 };
   for (const k of COACH_KEYS) c[k] = Math.round(clamp(gauss(base, 8), 30, 95));
-  if (hire) { const t = pick(G.teams.filter(x => CONF_DATA[x.conf].p4)); c.from = pick(['offensive coordinator at ' + t.name, 'defensive coordinator at ' + t.name, 'an FCS head coach', 'an NFL position coach', 'associate head coach at ' + t.name]); c.age = ri(34, 52); }
+  if (hire) { const t = pick(G.teams.filter(x => CONF_DATA[x.conf].p4)); c.from = pick(['offensive coordinator at ' + t.name, 'defensive coordinator at ' + t.name, 'an FCS head coach', 'an NFL position coach', 'associate head coach at ' + t.name]); c.age = ri(34, 52); if (/ at /.test(c.from) && t.hc) c.tree = t.hc.n; else if (/ at /.test(c.from) && t.id === G.user && G.coach) c.tree = G.coach.name; }
   return giveTraits(c);
 }
 const coachOvr = c => Math.round(COACH_KEYS.reduce((s, k) => s + c[k], 0) / 5);
@@ -266,7 +266,7 @@ function ratings(t) {
 const teamOvr = t => ratings(t).ovr;
 
 /* ---- game engine ---- */
-const PASS = { sp:{sk:.045,cp:.72,ip:.013,m:6,sd:3}, mp:{sk:.065,cp:.59,ip:.026,m:13,sd:4}, dp:{sk:.085,cp:.42,ip:.045,m:31,sd:9} };
+const PASS = { sp:{sk:.034,cp:.72,ip:.013,m:6,sd:3}, mp:{sk:.052,cp:.59,ip:.025,m:13,sd:4}, dp:{sk:.07,cp:.42,ip:.044,m:31,sd:9} };
 const sn = p => { const [f, ...l] = p.n.split(' '); return f[0] + '. ' + l.join(' '); };
 const yt = y => y === 0 ? 'no gain' : y === 1 ? '1 yard' : y === -1 ? 'a loss of 1' : y < 0 ? 'a loss of ' + (-y) : y + ' yards';
 const fmtClock = c => Math.floor(c / 60) + ':' + String(c % 60).padStart(2, '0');
@@ -276,12 +276,12 @@ function newGameState(ht, at, g) {
   const mk = (t, s) => {
     const dc = {}; for (const p of ['QB','RB','WR','TE','K','P']) dc[p] = depth(t, p);
     const r = ratings(t); let form = 0;
-    if (ctx) { form = gauss(0, CAL.formSd * consistency(t)); boostR(r, ctx[s + 'Sum'] + form); }
+    if (ctx) { form = gauss(0, CAL.formSd * consistency(t)) + poiseShift(t, g); boostR(r, ctx[s + 'Sum'] + form); }
     const rg = { ...r }; boostR(rg, -4);
     return { t, r, rg, sc: 0, dc, form };
   };
   const st = { h: mk(ht, 'h'), a: mk(at, 'a'), ctx, wx: ctx ? ctx.wx : null, to: { h:0, a:0 }, tags: g ? gameTags(g) : [], q:1, clock:900, poss:'h', ball:25, down:1, togo:10, log:[], over:false, ot:0, otPoss:0, otFirst:null, ps:{}, drv:0, plays:0 };
-  st.form = { h: st.h.form, a: st.a.form };
+  st.form = { h: st.h.form, a: st.a.form }; st.tmo = { h: 3, a: 3 };
   st.recvFirst = R() < .5 ? 'h' : 'a';
   kickoff(st, st.recvFirst);
   for (const x of st.tags) st.log.push({ note:true, txt: '🔥 ' + x.txt });
@@ -308,7 +308,7 @@ function endQuarter(st) {
   const names = ['1st Quarter','2nd Quarter','3rd Quarter','4th Quarter'];
   st.log.push({ note:true, txt:'End of ' + names[st.q - 1] });
   st.q++; st.clock = 900;
-  if (st.q === 3) { st.half = { h: st.h.sc, a: st.a.sc }; kickoff(st, other(st.recvFirst)); st.log.push({ note:true, txt:'Halftime. ' + st[st.poss].t.abbr + ' receives the second-half kickoff.' }); }
+  if (st.q === 3) { st.half = { h: st.h.sc, a: st.a.sc }; halftimeAdjust(st); kickoff(st, other(st.recvFirst)); st.log.push({ note:true, txt:'Halftime. ' + st[st.poss].t.abbr + ' receives the second-half kickoff.' }); }
   if (st.q === 5) {
     if (st.h.sc === st.a.sc) { st.ot = 1; st.otPoss = 0; st.otFirst = R() < .5 ? 'h' : 'a'; st.log.push({ note:true, txt:'Tied at the end of regulation. OVERTIME!' }); startOtPoss(st, st.otFirst); }
     else { st.over = true; st.log.push({ note:true, txt:'Final' }); }
@@ -336,7 +336,7 @@ function afterGain(st, res, e) {
   else if (res === 'first') e.txt += ' First down.';
 }
 function fgDist(st) { return 117 - st.ball; }
-function fgProb(st) { const d = fgDist(st), K = st[st.poss].r.K; if (d > 62) return .01; return clamp(1.06 - (d - 17) * .0175 + (K - 70) / 300, .02, .99); }
+function fgProb(st) { const d = fgDist(st), K = st[st.poss].r.K; if (d > 62) return .01; return clamp(1.115 - (d - 17) * .0158 + (K - 70) / 260, .02, .985); }
 
 function play(st, oc, dc) {
   if (st.over) return null;
@@ -352,15 +352,16 @@ function play(st, oc, dc) {
   st.plays++;
   if (oc === 'ir' || oc === 'or') {
     const diff = (o.run - d.runD) * K;
-    let m = (oc === 'ir' ? 3.9 : 4.3) + CAL.base + diff / 7 + M.rm * CAL.pm, sd = (oc === 'ir' ? 2.6 : 4.6) + M.rsd;
+    let m = (oc === 'ir' ? 3.25 : 3.45) + CAL.base + diff / 7 + M.rm * CAL.pm, sd = (oc === 'ir' ? 3.0 : 4.8) + M.rsd;
     if (dc === 'run') m -= 1.6; else if (dc === 'pass') m += 1.4; else if (dc === 'blitz') { m -= .5; sd += 1.6; }
     let y = Math.round(gauss(m, sd));
+    if (!M.sneak && R() < clamp(.15 - diff / 260 + (dc === 'run' ? .05 : dc === 'blitz' ? .03 : 0) - M.rm * CAL.pm / 40, .05, .32)) y = ri(-3, 0); // stuffed at the line
     if (M.sneak) y = Math.round(gauss(st.togo <= 2 ? 2 : 1.4, 1.1) + diff / 25);
     else if (R() < .022 + diff / 700 + (dc === 'blitz' ? .03 : 0) + (oc === 'or' ? .012 : 0) + M.big * CAL.pm) y += ri(10, 50);
     y = Math.min(y, 100 - st.ball);
-    const c = (PO && PO.car && slotPlayer(O, PO.car)) || pickCarrier(O); time = ri(25, 40);
+    const c = (PO && PO.car && slotPlayer(O, PO.car)) || pickCarrier(O); time = ri(30, 44);
     e.an.car = PO && PO.car ? PO.car : c === O.dc.QB[0] ? 'QB' : 'RB'; e.an.k = 'run'; e.an.y = y;
-    if (R() < .011 + (st.wx === 'Rain' || st.wx === 'Snow' ? .006 : 0) + M.fum) {
+    if (R() < (.011 + (st.wx === 'Rain' || st.wx === 'Snow' ? .006 : 0) + M.fum) * (1 + (50 - philOf(O.t).disc) / 160)) {
       e.an.k = 'fum';
       st.to[os]++;
       const y2 = clamp(y, -3, 99 - st.ball); const spot = Math.max(1, st.ball + y2);
@@ -399,7 +400,7 @@ function play(st, oc, dc) {
         else { e.txt = `${sn(qb)} pass intended for ${sn(tg)} INTERCEPTED by ${D.t.abbr}!`; changePoss(st, ds, spot >= 100 ? 20 : 100 - spot + ri(0, 18)); }
       } else if (R() < cp) {
         let y = air; if (R() < yac) y += ri(8, 40); if (R() < M.big * CAL.pm) y += ri(10, 35);
-        y = Math.min(y, 100 - st.ball); time = ri(24, 38); e.an.k = 'comp'; e.an.y = y; e.an.air = Math.min(air, y);
+        y = Math.min(y, 100 - st.ball); time = ri(29, 42); e.an.k = 'comp'; e.an.y = y; e.an.air = Math.min(air, y);
         add(st, qb, 'pc'); add(st, qb, 'py', y); add(st, tg, 'rec'); add(st, tg, 'rcy', y);
         e.txt = `${sn(qb)} ${PO ? '(' + PO.n + ')' : oc === 'sp' ? 'short pass' : oc === 'mp' ? 'pass' : 'deep shot'} to ${sn(tg)} for ${yt(y)}.`;
         const res = gain(st, y); if (res === 'td') { add(st, qb, 'ptd'); add(st, tg, 'rctd'); } if (y >= 25) e.big = true;
@@ -430,6 +431,7 @@ function play(st, oc, dc) {
     afterGain(st, gain(st, -1), e);
   }
   if (oc !== 'punt' && oc !== 'fg' && oc !== 'kneel') time = Math.round(time * (TEMPO_T[gpOf(O.t).tempo] || 1));
+  trackYards(st, os, e.an.k, e.an.y); time = clockAdjust(st, os, e.an.k, time, oc);
   st.log.push(e);
   if (!st.ot && !st.over) { st.clock -= time; if (st.clock <= 0) { st.clock = 0; endQuarter(st); } }
   if (st.plays > 400 && !st.over) { if (st.h.sc === st.a.sc) st.h.sc += 3; st.over = true; }
@@ -448,16 +450,7 @@ function aiOff(st) {
     }
     if (late && diff < 0 && !(diff >= -3 && fd <= 50)) return goCall(st);
     if (st.q === 2 && st.clock < 30 && fd <= 55) return 'fg';
-    const gp = gpOf(T);
-    if (gp.kick === 'fg' && fd <= 54 && !(late && diff < -3)) return 'fg';
-    if (gp.kick === 'go' && st.ball >= 85 && st.togo <= 3 && R() < .7) return goCall(st);
-    if (gp.fourth === 'agg' && st.togo <= 3 && st.ball >= 35 && st.ball <= 80 && R() < .6) return goCall(st);
-    if (gp.fourth === 'cons' && !late) return fd <= 50 ? 'fg' : 'punt';
-    const hc = T.id === G.user ? null : T.hc;
-    if ((hasT(hc, 'gambler') || (hc && hc.hot >= 2)) && st.togo <= 3 && st.ball >= 40 && fd > 30 && R() < .7) return goCall(st);
-    if (fd <= 50) return st.togo <= 1 && fd >= 30 && R() < .25 ? goCall(st) : 'fg';
-    if (st.togo <= 2 && st.ball >= 45) return R() < .55 ? goCall(st) : 'punt';
-    return 'punt';
+    return fourthCall(st);
   }
   if (!st.ot && st.q === 4 && diff > 0 && st.clock <= (5 - st.down) * 40) return 'kneel';
   let pr = .5 + clamp(gpOf(T).rp, -2, 2) * .065;
@@ -467,6 +460,7 @@ function aiOff(st) {
   if (R() < pr) {
     const t = st.togo;
     const w = (late && diff < -8) ? [.15,.45,.4] : t <= 4 ? [.6,.3,.1] : t <= 10 ? [.4,.42,.18] : [.2,.45,.35];
+    { const rk = .7 + philOf(T).risk / 100 * .6; w[2] *= rk; w[0] *= 2 - rk; }
     return wpick(['sp','mp','dp'], w);
   }
   return R() < .55 ? 'ir' : 'or';
@@ -764,6 +758,7 @@ function endSeason() {
     const perf = t.w - expW(t.p0);
     c.hot = perf >= 0 ? Math.max(0, c.hot - 1) : perf <= -2 ? c.hot + 1 : c.hot;
     for (const k of COACH_KEYS) c[k] = Math.round(clamp(c[k] + (perf > 1 ? ri(0, 2) : 0) - (c.age > 62 ? ri(0, 2) : 0) + ri(-1, 1), 30, 99));
+    coachSeasonCareer(t, c);
     let why = null;
     if (c.age >= 70 || (c.age >= 64 && R() < .22)) why = 'retire';
     else if (c.yrs >= 2 && (c.hot > t.ad.pat || perf <= -5)) why = 'fire';
@@ -1279,7 +1274,7 @@ function initDrama() {
 
 /* ================= MATCHUP MODEL: context, form, chemistry, lines ================= */
 // All factor values are in team-rating points; CAL.slope converts rating points to scoreboard points.
-const CAL = { k: 1.2, base: .75, formSd: 1.6, slope: 2.9, sd: 15.5, gtLead: 22, pm: .85 };
+const CAL = { k: 1.2, base: .75, formSd: 1.6, slope: 2.7, sd: 15.5, gtLead: 22, pm: .85 };
 const tOf = id => G.teams[id];
 function playedIn(w, id) { return (G.weeks[w] || []).find(g => g.h === id || g.a === id); }
 function teamChem(t) { return t.chem ?? 50; }
@@ -1804,55 +1799,85 @@ const OLD_BOWLS = ['Citrus Bowl','Alamo Bowl','Gator Bowl','Holiday Bowl','Music
 
 /* ================= PORTRAITS: original procedural SVG faces for players & coaches ================= */
 const LOOK = {
-  sk: { l:'Skin tone', o:['#f8d9c4','#f1c9a5','#e8b88a','#d39b6a','#b97f50','#9a6339','#7a4a2b','#5b3520','#41261a'] },
-  fs: { l:'Face shape', o:['Oval','Round','Square','Long','Strong jaw','Heart'] },
-  hs: { l:'Hairstyle', o:['Bald','Buzz cut','Crew cut','High-top fade','Afro','Curls','Long','Mohawk','Locs','Cornrows','Slicked back','Receding','Mullet','Side part','Man bun','Spiky','Bob','Ponytail'] },
-  hc: { l:'Hair color', o:['#151515','#2e1d14','#4a2f1d','#7a5130','#a8763f','#d9b26a','#efd9a0','#a9472b','#7c7c7c','#cfcfcf','#f4f4f4'] },
-  ey: { l:'Eye shape', o:['Round','Almond','Narrow','Wide','Hooded','Upturned'] },
-  ec: { l:'Eye color', o:['#2b1a10','#4a2e18','#6e4e24','#7b7033','#4b7a3d','#3f74ad','#7f8b97','#2f5b6b'] },
-  br: { l:'Eyebrows', o:['Natural','Thick','Thin','Arched','Straight'] },
-  ex: { l:'Expression', o:['Smile','Big grin','Neutral','Focused','Intense'] },
-  fh: { l:'Facial hair', o:['None','Stubble','Mustache','Goatee','Full beard','Chin strap','Handlebar'] },
-  ac: { l:'Accessory', o:['None','Visor','Ball cap','Headset','Glasses','Shades','Headset + visor'] },
+  sk: { l:'Skin tone', o:['#f8d9c4','#f1c9a5','#e8b88a','#d39b6a','#b97f50','#9a6339','#7a4a2b','#5b3520','#41261a','#fde4d0','#c68a5e','#8b5a36','#2e1a10'] },
+  fs: { l:'Face shape', o:['Oval','Round','Square','Long','Strong jaw','Heart','Wide','Diamond','Chiseled'] },
+  hs: { l:'Hairstyle', o:['Bald','Buzz cut','Crew cut','High-top fade','Afro','Curls','Long','Mohawk','Locs','Cornrows','Slicked back','Receding','Mullet','Side part','Man bun','Spiky','Bob','Ponytail','Waves','Twists','Taper fade','Frohawk','Braids','Curtains','Flat top','Messy','Shaved sides','Pompadour','Thinning','Buzz + part','Dyed tips'] },
+  hc: { l:'Hair color', o:['#151515','#2e1d14','#4a2f1d','#7a5130','#a8763f','#d9b26a','#efd9a0','#a9472b','#7c7c7c','#cfcfcf','#f4f4f4','#5d5a55','#5b2a86','#1f4fa8','#e6dcc4'] },
+  ey: { l:'Eye shape', o:['Round','Almond','Narrow','Wide','Hooded','Upturned','Deep set','Monolid'] },
+  ec: { l:'Eye color', o:['#2b1a10','#4a2e18','#6e4e24','#7b7033','#4b7a3d','#3f74ad','#7f8b97','#2f5b6b','#8a6a2e','#6f8aa0'] },
+  br: { l:'Eyebrows', o:['Natural','Thick','Thin','Arched','Straight','Bushy','Slanted','Scarred'] },
+  nz: { l:'Nose', o:['Classic','Button','Wide','Long','Strong'] },
+  ex: { l:'Expression', o:['Smile','Big grin','Neutral','Focused','Intense','Smirk','Fired up','Stern','Laughing'] },
+  fh: { l:'Facial hair', o:['None','Stubble','Mustache','Goatee','Full beard','Chin strap','Handlebar','Long beard','Mutton chops','Soul patch','Boxed beard','Van Dyke','Patchy'] },
+  mk: { l:'Marks', o:['None','Freckles','Mole','Brow scar','Cheek scar','Dimples','Wrinkles','Laugh lines'] },
+  ew: { l:'Gear & jewelry', o:['None','Eye black','Headband','Earrings','Chain','Eye black + band','Diamond studs','Bandana','Whistle'] },
+  bd: { l:'Build', o:['Lean','Athletic','Big','Massive'] },
+  at: { l:'Outfit', o:['Polo','Quarter-zip','Hoodie','Suit','Windbreaker','Sweater vest'] },
+  ac: { l:'Headwear', o:['None','Visor','Ball cap','Headset','Glasses','Shades','Headset + visor','Beanie','Visor + shades','Bucket hat','Glasses + headset'] },
 };
+const ATT = { player: ['Jersey','Practice tee','Hoodie','Warmup jacket','Shoulder pads'], coach: LOOK.at.o, recruit: ['Tee','Hoodie','Letterman','Suit','HS jersey'], media: ['Suit'] };
+const lookOpts = (key, isCoach) => key === 'at' ? ATT[isCoach ? 'coach' : 'player'] : LOOK[key].o;
+const DARK_SK = new Set([4, 5, 6, 7, 8, 11, 12]);
+const BD_POS = { OL:[0,2,40,58], DL:[0,4,40,56], LB:[2,40,48,10], TE:[2,38,50,10], QB:[14,66,20,0], RB:[10,66,24,0], S:[16,66,18,0], WR:[42,54,4,0], CB:[44,54,2,0], K:[60,36,4,0], P:[58,38,4,0] };
 const LOOK_KEYS = Object.keys(LOOK);
 const hashStr = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-function genLook(seed, kind, age) {
+function genLook(seed, kind, age, pos) {
   const r = srng(seed), w = (a, ws) => { let s = 0; for (const x of ws) s += x; let v = r() * s; for (let i = 0; i < a.length; i++) { v -= ws[i]; if (v <= 0) return a[i]; } return a[a.length - 1]; };
-  const sk = Math.floor(r() * LOOK.sk.o.length);
-  const dark = sk >= 4;
+  const P = kind === 'player' || kind === 'recruit', C = kind === 'coach';
+  const sk = w([9,0,1,2,3,10,4,5,6,11,7,8,12], [5,9,9,9,8,7,8,9,9,7,8,7,5]), dark = DARK_SK.has(sk);
+  const hs = C ? w([0,1,2,10,11,13,12,6,3,20,24,27,28,29,23,25], [7,12,15,11,12,13,2,2,3,8,4,3,6,4,2,3])
+    : dark ? w([1,2,3,4,5,8,9,13,15,0,18,19,20,21,22,26,29,30,14], [8,6,8,5,6,9,7,3,3,4,9,8,10,5,5,5,4,3,2])
+    : w([1,2,5,6,7,10,12,13,15,14,0,8,20,23,24,25,26,27,29,18], [9,11,7,6,3,4,4,9,6,4,3,2,9,7,3,7,5,3,4,2]);
+  const hc = dark ? w([0,1,2,3,12,13,14], [62,22,9,3,1,1,2]) : w([0,1,2,3,4,5,6,7,12,13,14], [11,20,20,15,10,8,5,6,1,1,2]);
   const L = {
-    sk, fs: Math.floor(r() * 6),
-    hs: kind === 'coach' ? w([0,1,2,10,11,13,12,6,3], [8,14,18,14,16,16,3,3,4]) : dark ? w([1,2,3,4,5,7,8,9,13,15,14,0], [10,10,14,8,10,4,12,10,6,6,4,6]) : w([1,2,5,6,7,10,12,13,15,14,0,8], [12,16,10,8,4,6,5,14,10,6,4,3]),
-    hc: dark ? w([0,1,2,3], [60,25,10,5]) : w([0,1,2,3,4,5,6,7], [12,22,22,16,10,8,4,6]),
-    ey: Math.floor(r() * 6), ec: dark ? w([0,1,2,3], [45,35,15,5]) : w([0,1,2,3,4,5,6,7], [10,18,12,10,14,22,8,6]),
-    br: Math.floor(r() * 5), ex: kind === 'coach' ? w([0,1,2,3,4], [20,6,28,30,16]) : w([0,1,2,3,4], [26,14,24,24,12]),
-    fh: kind === 'recruit' ? w([0,1], [85,15]) : kind === 'coach' ? w([0,1,2,3,4,5,6], [36,18,10,14,14,4,4]) : w([0,1,2,3,4,5,6], [48,18,6,10,10,6,2]),
-    ac: kind === 'coach' ? w([0,1,2,3,4,5,6], [24,24,18,10,12,4,8]) : 0,
+    sk, fs: Math.floor(r() * 9), hs, hc,
+    ey: dark ? w([0,1,2,3,4,5,6,7], [14,16,12,12,12,10,14,10]) : w([0,1,2,3,4,5,6,7], [14,16,12,12,12,12,14,8]),
+    ec: dark ? w([0,1,2,3,8], [42,34,12,4,8]) : w([0,1,2,3,4,5,6,7,8,9], [9,16,10,8,12,18,7,5,9,6]),
+    br: Math.floor(r() * 8), nz: Math.floor(r() * 5),
+    ex: C ? w([0,1,2,3,4,5,6,7,8], [13,4,20,22,10,12,3,13,3]) : w([0,1,2,3,4,5,6,7,8], [19,12,15,16,9,10,7,5,7]),
+    fh: kind === 'recruit' ? w([0,1,12,9], [74,12,10,4]) : C ? w([0,1,2,3,4,5,6,7,8,10,11,12], [30,15,8,11,11,3,3,4,3,7,4,1]) : w([0,1,2,3,4,5,6,8,9,10,11,12], [42,16,4,9,8,5,1,2,3,5,2,3]),
+    mk: C ? w([0,1,2,3,4,5,6,7], [42,4,8,4,3,9,16,14]) : w([0,1,2,3,4,5,6,7], [52,11,8,7,5,13,0,4]),
+    ew: kind === 'player' ? w([0,1,2,3,4,5,6,7], [38,24,7,7,6,7,6,5]) : kind === 'recruit' ? w([0,3,4,6,2,7], [52,12,13,11,6,6]) : C ? w([0,8,3], [74,22,4]) : 0,
+    bd: 1, at: 0,
+    ac: C ? w([0,1,2,3,4,5,6,7,8,9,10], [20,18,16,8,9,3,7,5,6,3,5]) : 0,
   };
-  if (age != null && kind === 'coach' && L.hs !== 0) { const g = clamp((age - 42) / 25, 0, 1); if (r() < g) L.hc = r() < .5 + g * .3 ? 9 : 8; if (age >= 58 && r() < .35) L.hs = r() < .5 ? 0 : 11; }
+  const bp = P ? (BD_POS[pos] || [22,56,20,2]) : C ? [26,32,32,10] : [30,50,20,0];
+  L.bd = w([0,1,2,3], bp);
+  L.at = kind === 'player' ? w([0,1,2,3,4], [66,10,9,8,7]) : kind === 'recruit' ? w([0,1,2,3,4], [38,26,15,8,13]) : C ? w([0,1,2,3,4,5], [32,22,13,7,17,9]) : 0;
+  if (age != null && C) {
+    const g = clamp((age - 40) / 26, 0, 1);
+    if (L.hs !== 0 && r() < g) L.hc = r() < .35 ? 11 : r() < .5 + g * .3 ? 9 : 8;
+    if (age >= 55 && r() < .45) L.hs = w([0,11,28], [3,4,4]);
+    if (age >= 52 && L.mk === 0 && r() < g) L.mk = r() < .6 ? 6 : 7;
+    if (age < 42 && L.mk === 6) L.mk = 0;
+  }
+  if (L.hc >= 12 && C) L.hc = 1;
   return L;
 }
 function lookOf(o, kind) {
   if (o.look) return o.look;
-  return genLook(hashStr((o.n || o.name || '') + ':' + (o.id ?? '')), kind, o.age);
+  return genLook(hashStr((o.n || o.name || '') + ':' + (o.id ?? '')), kind, o.age, o.pos);
 }
 const shade = (hex, k) => mixHex(hex, k > 0 ? '#ffffff' : '#000000', Math.abs(k));
 /* main renderer: kind 'player' (jersey + number), 'coach' (polo + gear), 'recruit' (tee) */
 function faceSVG(L, o = {}) {
-  const skin = LOOK.sk.o[L.sk] || LOOK.sk.o[2], sk2 = shade(skin, -.18), hair = LOOK.hc.o[L.hc] || '#222', hair2 = shade(hair, -.25), eyeC = LOOK.ec.o[L.ec] || '#3a2414';
-  const tc = o.color || '#2f6fd6', tfg = o.fg || '#fff', kind = o.kind || 'player', id = 'p' + Math.floor(Math.random() * 1e9);
-  const cx = 50, cy = 46, shape = [[24, 29], [27, 27], [26, 28], [22.5, 31], [26, 29], [25, 29]][L.fs] || [24, 29];
-  const [rx, ry] = shape;
+  const skin = LOOK.sk.o[L.sk] || LOOK.sk.o[2], sk2 = shade(skin, -.18), sk3 = shade(skin, -.3), hair = LOOK.hc.o[L.hc] || '#222', hair2 = shade(hair, -.25), eyeC = LOOK.ec.o[L.ec] || '#3a2414';
+  const tc = o.color || '#2f6fd6', tfg = o.fg || '#fff', kind = o.kind || 'player', id = 'p' + Math.floor(Math.random() * 1e9), fem = !!(L.fem || o.fem);
+  const bd = kind === 'media' ? 1 : (L.bd ?? 1), wf = [.88, 1, 1.1, 1.2][bd] || 1, hw = [-1.2, 0, 1, 2][bd] || 0;
+  const cx = 50, cy = 46, shape = [[24, 29], [27, 27], [26, 28], [22.5, 31], [26, 29], [25, 29], [28, 27], [25.5, 29], [25.5, 29.5]][L.fs] || [24, 29];
+  const rx = shape[0] + hw, ry = shape[1];
   let head;
   if (L.fs === 2) head = `<rect x="${cx - rx}" y="${cy - ry}" width="${rx * 2}" height="${ry * 2}" rx="${rx * .62}" fill="${skin}"/>`;
   else if (L.fs === 4) head = `<path d="M${cx - rx} ${cy - 6} Q${cx - rx} ${cy - ry} ${cx} ${cy - ry} Q${cx + rx} ${cy - ry} ${cx + rx} ${cy - 6} L${cx + rx - 2} ${cy + 14} Q${cx + rx - 6} ${cy + ry} ${cx} ${cy + ry} Q${cx - rx + 6} ${cy + ry} ${cx - rx + 2} ${cy + 14} Z" fill="${skin}"/>`;
   else if (L.fs === 5) head = `<path d="M${cx - rx} ${cy - 8} Q${cx - rx} ${cy - ry} ${cx} ${cy - ry} Q${cx + rx} ${cy - ry} ${cx + rx} ${cy - 8} Q${cx + rx - 3} ${cy + 16} ${cx} ${cy + ry} Q${cx - rx + 3} ${cy + 16} ${cx - rx} ${cy - 8} Z" fill="${skin}"/>`;
+  else if (L.fs === 7) head = `<path d="M${cx - rx + 5} ${cy - 14} Q${cx} ${cy - ry - 2} ${cx + rx - 5} ${cy - 14} Q${cx + rx + 1} ${cy - 2} ${cx + rx - 1} ${cy + 6} Q${cx + rx - 6} ${cy + ry - 2} ${cx} ${cy + ry} Q${cx - rx + 6} ${cy + ry - 2} ${cx - rx + 1} ${cy + 6} Q${cx - rx - 1} ${cy - 2} ${cx - rx + 5} ${cy - 14} Z" fill="${skin}"/>`;
+  else if (L.fs === 8) head = `<path d="M${cx - rx} ${cy - 4} Q${cx - rx} ${cy - ry} ${cx} ${cy - ry} Q${cx + rx} ${cy - ry} ${cx + rx} ${cy - 4} L${cx + rx - 1} ${cy + 12} L${cx + 9} ${cy + ry - 1} L${cx - 9} ${cy + ry - 1} L${cx - rx + 1} ${cy + 12} Z" fill="${skin}"/><path d="M${cx - rx + 3} ${cy + 12} L${cx - 9} ${cy + ry - 3} M${cx + rx - 3} ${cy + 12} L${cx + 9} ${cy + ry - 3}" stroke="${sk2}" stroke-width="1" opacity=".55"/>`;
   else head = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${skin}"/>`;
   const top = cy - ry, ear = `<ellipse cx="${cx - rx + 1}" cy="${cy + 2}" rx="4.5" ry="7" fill="${sk2}"/><ellipse cx="${cx + rx - 1}" cy="${cy + 2}" rx="4.5" ry="7" fill="${sk2}"/>`;
   // ---- hair (back layer + front layer)
   let hb = '', hf = '';
   const cap = (h, extra = 0) => `<path d="M${cx - rx - 1 - extra} ${cy - 2} Q${cx - rx - 2 - extra} ${top - h} ${cx} ${top - h - 2} Q${cx + rx + 2 + extra} ${top - h} ${cx + rx + 1 + extra} ${cy - 2} Q${cx + rx - 3} ${top + 8} ${cx} ${top + 7} Q${cx - rx + 3} ${top + 8} ${cx - rx - 1 - extra} ${cy - 2} Z" fill="${hair}"/>`;
+  const buzz = (op = .75) => `<path d="M${cx - rx + 1} ${cy - 6} Q${cx - rx} ${top} ${cx} ${top - 1} Q${cx + rx} ${top} ${cx + rx - 1} ${cy - 6} Q${cx} ${top + 6} ${cx - rx + 1} ${cy - 6} Z" fill="${hair}" opacity="${op}"/>`;
   switch (L.hs) {
     case 0: hf = `<ellipse cx="${cx - 8}" cy="${top + 7}" rx="7" ry="3" fill="#fff" opacity=".18"/>`; break;
     case 1: hf = `<path d="M${cx - rx + 1} ${cy - 6} Q${cx - rx} ${top} ${cx} ${top - 1} Q${cx + rx} ${top} ${cx + rx - 1} ${cy - 6} Q${cx} ${top + 6} ${cx - rx + 1} ${cy - 6} Z" fill="${hair}" opacity=".75"/>`; break;
@@ -1872,18 +1897,48 @@ function faceSVG(L, o = {}) {
     case 16: hb = `<path d="M${cx - rx - 4} ${cy - 6} Q${cx - rx - 6} ${cy + 20} ${cx - rx + 2} ${cy + 22} L${cx + rx - 2} ${cy + 22} Q${cx + rx + 6} ${cy + 20} ${cx + rx + 4} ${cy - 6} Z" fill="${hair2}"/>`; hf = cap(4, 3) + `<path d="M${cx - rx} ${cy - 8} Q${cx - 6} ${top + 2} ${cx + rx - 2} ${top + 12}" stroke="${hair2}" stroke-width="2" fill="none"/>`; break;
     case 17: hb = `<path d="M${cx + rx - 6} ${top + 6} Q${cx + rx + 14} ${top + 10} ${cx + rx + 6} ${cy + 26} Q${cx + rx + 2} ${cy + 8} ${cx + rx - 8} ${top + 14} Z" fill="${hair2}"/>`; hf = cap(3, 1); break;
     case 15: hf = cap(1) + Array.from({ length: 7 }, (_, i) => `<path d="M${cx - 18 + i * 6} ${top + 4} L${cx - 15 + i * 6} ${top - 10 - (i % 2) * 4} L${cx - 12 + i * 6} ${top + 4} Z" fill="${hair}"/>`).join(''); break;
+    case 18: hf = buzz(.9) + Array.from({ length: 4 }, (_, i) => `<path d="M${cx - rx + 5} ${top + 3 + i * 3} Q${cx - 10} ${top + i * 3} ${cx} ${top + 3 + i * 3} Q${cx + 10} ${top + 6 + i * 3} ${cx + rx - 5} ${top + 3 + i * 3}" stroke="${shade(hair, .28)}" stroke-width=".9" fill="none"/>`).join(''); break;
+    case 19: hf = buzz(.85) + Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (1.08 + i * .084); return `<rect x="${cx + Math.cos(a) * (rx - 5) - 2}" y="${cy - 9 + Math.sin(a) * (ry - 3) - 6}" width="4" height="9" rx="2" fill="${i % 2 ? hair : hair2}" transform="rotate(${(i - 5) * 8} ${cx + Math.cos(a) * (rx - 5)} ${cy - 9 + Math.sin(a) * (ry - 3)})"/>`; }).join(''); break;
+    case 20: hf = `<path d="M${cx - rx + 1} ${cy - 6} Q${cx - rx} ${top + 2} ${cx} ${top} Q${cx + rx} ${top + 2} ${cx + rx - 1} ${cy - 6} Q${cx} ${top + 6} ${cx - rx + 1} ${cy - 6} Z" fill="${hair}" opacity=".35"/><path d="M${cx - rx + 5} ${top + 9} Q${cx - rx + 4} ${top - 5} ${cx} ${top - 6} Q${cx + rx - 4} ${top - 5} ${cx + rx - 5} ${top + 9} Q${cx} ${top + 4} ${cx - rx + 5} ${top + 9} Z" fill="${hair}"/>`; break;
+    case 21: hf = buzz(.4) + Array.from({ length: 6 }, (_, i) => `<circle cx="${cx + (i % 2 ? 3 : -3)}" cy="${top - 8 + i * 4}" r="5.5" fill="${i % 2 ? hair : hair2}"/>`).join(''); break;
+    case 22: hb = Array.from({ length: 14 }, (_, i) => `<rect x="${cx - rx - 6 + i * ((rx * 2 + 12) / 13.5)}" y="${top + 4}" width="3.2" height="${44 + (i % 4) * 4}" rx="1.6" fill="${i % 2 ? hair : hair2}"/>`).join(''); hf = cap(2, 1) + Array.from({ length: 6 }, (_, i) => `<path d="M${cx - 15 + i * 6} ${top + 7} L${cx - 15 + i * 6} ${top - 1}" stroke="${shade(hair, .25)}" stroke-width="1"/>`).join(''); break;
+    case 23: hb = `<path d="M${cx - rx - 2} ${cy - 4} Q${cx - rx - 4} ${cy + 14} ${cx - rx + 2} ${cy + 16} L${cx + rx - 2} ${cy + 16} Q${cx + rx + 4} ${cy + 14} ${cx + rx + 2} ${cy - 4} Z" fill="${hair2}"/>`; hf = cap(4, 1) + `<path d="M${cx} ${top + 1} Q${cx - 6} ${top + 10} ${cx - 14} ${cy - 6} Q${cx - 16} ${top + 8} ${cx} ${top + 1} Z M${cx} ${top + 1} Q${cx + 6} ${top + 10} ${cx + 14} ${cy - 6} Q${cx + 16} ${top + 8} ${cx} ${top + 1} Z" fill="${hair}"/>`; break;
+    case 24: hf = `<rect x="${cx - rx + 1}" y="${top - 11}" width="${rx * 2 - 2}" height="17" rx="2" fill="${hair}"/><path d="M${cx - rx} ${cy - 4} L${cx - rx + 1} ${top + 4} M${cx + rx} ${cy - 4} L${cx + rx - 1} ${top + 4}" stroke="${hair}" stroke-width="3" opacity=".55"/>`; break;
+    case 25: hf = cap(4, 1) + Array.from({ length: 7 }, (_, i) => `<path d="M${cx - 18 + i * 6} ${top + 6} Q${cx - 20 + i * 6 + (i % 3) * 3} ${top - 8 - (i % 2) * 3} ${cx - 13 + i * 6} ${top - 2}" fill="${i % 2 ? hair : hair2}"/>`).join(''); break;
+    case 26: hf = buzz(.3) + `<path d="M${cx - 9} ${top + 8} Q${cx - 10} ${top - 9} ${cx} ${top - 10} Q${cx + 10} ${top - 9} ${cx + 9} ${top + 8} Z" fill="${hair}"/>`; break;
+    case 27: hf = cap(3) + `<path d="M${cx - rx + 3} ${top + 6} Q${cx - rx + 2} ${top - 14} ${cx + 4} ${top - 13} Q${cx + rx + 2} ${top - 11} ${cx + rx - 2} ${top + 6} Q${cx + 4} ${top - 2} ${cx - rx + 3} ${top + 6} Z" fill="${hair}"/><path d="M${cx - 10} ${top - 6} Q${cx + 2} ${top - 12} ${cx + 14} ${top - 5}" stroke="${shade(hair, .3)}" stroke-width="1" fill="none"/>`; break;
+    case 28: hf = `<path d="M${cx - rx - 1} ${cy - 2} Q${cx - rx} ${top + 8} ${cx - 10} ${top + 7} L${cx - 10} ${top + 11} Q${cx - rx + 4} ${top + 12} ${cx - rx + 3} ${cy - 2} Z M${cx + rx + 1} ${cy - 2} Q${cx + rx} ${top + 8} ${cx + 10} ${top + 7} L${cx + 10} ${top + 11} Q${cx + rx - 4} ${top + 12} ${cx + rx - 3} ${cy - 2} Z" fill="${hair}"/>` + Array.from({ length: 5 }, (_, i) => `<path d="M${cx - 8 + i * 4} ${top + 3} l${(i % 2) * 2 - 1} -3" stroke="${hair}" stroke-width="1" opacity=".7"/>`).join(''); break;
+    case 29: hf = buzz(.85) + `<path d="M${cx - 9} ${top + 1} Q${cx - 11} ${top + 6} ${cx - 13} ${top + 10}" stroke="${sk2}" stroke-width="1.2" fill="none"/>`; break;
+    case 30: hf = cap(1) + Array.from({ length: 7 }, (_, i) => `<path d="M${cx - 18 + i * 6} ${top + 4} L${cx - 15 + i * 6} ${top - 9 - (i % 2) * 3} L${cx - 12 + i * 6} ${top + 4} Z" fill="${hair}"/><path d="M${cx - 16.5 + i * 6} ${top - 3 - (i % 2) * 2} L${cx - 15 + i * 6} ${top - 9 - (i % 2) * 3} L${cx - 13.5 + i * 6} ${top - 3 - (i % 2) * 2} Z" fill="#e8c34a"/>`).join(''); break;
   }
+  if (L.hc === 11 && L.hs !== 0) hf += Array.from({ length: 6 }, (_, i) => `<path d="M${cx - 16 + i * 6.4} ${top + 4 + (i % 2) * 2} l2 -3" stroke="#e6e6e6" stroke-width=".8" opacity=".8"/>`).join('');
   // ---- eyes
-  const eyY = cy + 1, dx = 10, es = [[3.2, 3.2], [4.2, 2.5], [4.2, 1.7], [4.6, 3.2], [4, 2.2], [4.2, 2.4]][L.ey] || [4, 2.5];
-  const eye = x => `<ellipse cx="${x}" cy="${eyY}" rx="${es[0]}" ry="${es[1]}" fill="#fff"/><circle cx="${x}" cy="${eyY}" r="${Math.min(2.2, es[1] + .2)}" fill="${eyeC}"/><circle cx="${x}" cy="${eyY}" r="${Math.min(1, es[1] * .45)}" fill="#111"/><circle cx="${x + .7}" cy="${eyY - .7}" r=".55" fill="#fff"/>`
+  const ex = L.ex ?? 0, squint = [3, 4, 6, 7].includes(ex), laugh = ex === 8;
+  const eyY = cy + 1, dx = 10, es = [[3.2, 3.2], [4.2, 2.5], [4.2, 1.7], [4.6, 3.2], [4, 2.2], [4.2, 2.4], [3.6, 2.2], [4.4, 1.7]][L.ey] || [4, 2.5];
+  const eye = x => laugh ? `<path d="M${x - 4} ${eyY + .6} Q${x} ${eyY - 3.2} ${x + 4} ${eyY + .6}" stroke="#222" stroke-width="1.5" fill="none" stroke-linecap="round"/>`
+    : `<ellipse cx="${x}" cy="${eyY}" rx="${es[0]}" ry="${es[1]}" fill="#fff"/><circle cx="${x}" cy="${eyY}" r="${Math.min(2.2, es[1] + .2)}" fill="${eyeC}"/><circle cx="${x}" cy="${eyY}" r="${Math.min(1, es[1] * .45)}" fill="#111"/><circle cx="${x + .7}" cy="${eyY - .7}" r=".55" fill="#fff"/>`
     + (L.ey === 4 ? `<path d="M${x - es[0]} ${eyY - .8} Q${x} ${eyY - es[1] - 1} ${x + es[0]} ${eyY - .8}" fill="${sk2}"/>` : '')
     + (L.ey === 5 ? `<path d="M${x + es[0] - .5} ${eyY - 1} l1.6 -1.4" stroke="#222" stroke-width=".8"/>` : '')
-    + (L.ex >= 3 ? `<path d="M${x - es[0] - .3} ${eyY - es[1] * .55} L${x + es[0] + .3} ${eyY - es[1] * .55}" stroke="${sk2}" stroke-width="1.6"/>` : '');
+    + (L.ey === 6 ? `<path d="M${x - es[0] - 1.5} ${eyY - 2.4} Q${x} ${eyY - 5.6} ${x + es[0] + 1.5} ${eyY - 2.4}" stroke="${sk3}" stroke-width="1.6" fill="none" opacity=".7"/>` : '')
+    + (L.ey === 7 ? `<path d="M${x - es[0] - .4} ${eyY - .5} Q${x} ${eyY - 2.8} ${x + es[0] + .4} ${eyY - .5} L${x + es[0] + .4} ${eyY - 2.4} L${x - es[0] - .4} ${eyY - 2.4} Z" fill="${skin}"/>` : '')
+    + (squint ? `<path d="M${x - es[0] - .3} ${eyY - es[1] * .55} L${x + es[0] + .3} ${eyY - es[1] * .55}" stroke="${sk2}" stroke-width="1.6"/>` : '');
   // ---- brows
-  const bw = [1.6, 2.6, 1.1, 1.6, 2][L.br] || 1.6, by = eyY - 6.5, ang = L.ex === 4 ? 2.4 : L.ex === 3 ? 1.4 : L.ex <= 1 ? -.8 : 0;
-  const brow = s => L.br === 3 ? `<path d="M${cx + s * (dx + 5)} ${by + 1 - ang * (s < 0 ? 0 : 0)} Q${cx + s * dx} ${by - 2.5} ${cx + s * (dx - 5)} ${by + ang}" stroke="${hair2}" stroke-width="${bw}" fill="none" stroke-linecap="round"/>` : `<path d="M${cx + s * (dx + 5)} ${by - (L.br === 4 ? 0 : .6)} L${cx + s * (dx - 4.5)} ${by + ang}" stroke="${L.hs === 0 && L.hc >= 8 ? '#999' : hair2}" stroke-width="${bw}" stroke-linecap="round"/>`;
-  // ---- nose & mouth
-  const nose = `<path d="M${cx} ${cy + 3} Q${cx - 3.5} ${cy + 11} ${cx - .5} ${cy + 12} Q${cx + 2} ${cy + 12.6} ${cx + 3} ${cy + 11.2}" stroke="${sk2}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  const bw = [1.6, 2.6, 1.1, 1.6, 2, 3.3, 1.8, 2][L.br] || 1.6, by = eyY - 6.5 - (L.ey === 6 ? .8 : 0);
+  const angOf = s => ({ 4: 2.4, 3: 1.4, 6: 3, 7: 2, 0: -.8, 1: -.8, 8: -1 }[ex] ?? 0) + (ex === 5 ? (s > 0 ? -1.6 : .6) : 0) + (L.br === 6 ? 1.2 : 0);
+  const bcol = L.hs === 0 && L.hc >= 8 && L.hc <= 11 ? '#999' : hair2;
+  const brow = s => { const ang = angOf(s), len = L.br === 5 ? 6 : 5;
+    if (L.br === 3) return `<path d="M${cx + s * (dx + 5)} ${by + 1} Q${cx + s * dx} ${by - 2.5} ${cx + s * (dx - 5)} ${by + ang}" stroke="${bcol}" stroke-width="${bw}" fill="none" stroke-linecap="round"/>`;
+    if (L.br === 7 && s > 0) return `<path d="M${cx + dx + 5} ${by - .6} L${cx + dx + 1.2} ${by + ang * .45} M${cx + dx - 1.2} ${by + ang * .6} L${cx + dx - 4.5} ${by + ang}" stroke="${bcol}" stroke-width="${bw}" stroke-linecap="round"/>`;
+    return `<path d="M${cx + s * (dx + len)} ${by - (L.br === 4 ? 0 : .6)} L${cx + s * (dx - 4.5)} ${by + ang}" stroke="${bcol}" stroke-width="${bw}" stroke-linecap="round"/>`; };
+  // ---- nose
+  const nose = [
+    `<path d="M${cx} ${cy + 3} Q${cx - 3.5} ${cy + 11} ${cx - .5} ${cy + 12} Q${cx + 2} ${cy + 12.6} ${cx + 3} ${cy + 11.2}" stroke="${sk2}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`,
+    `<path d="M${cx - 2.6} ${cy + 10.6} Q${cx} ${cy + 13} ${cx + 2.6} ${cy + 10.6}" stroke="${sk2}" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="${cx}" cy="${cy + 9.4}" r="1.8" fill="${sk2}" opacity=".45"/>`,
+    `<path d="M${cx - 1} ${cy + 4} L${cx - 1.5} ${cy + 9}" stroke="${sk2}" stroke-width="1.1" opacity=".6"/><path d="M${cx - 5.5} ${cy + 10.5} Q${cx - 5.5} ${cy + 13.4} ${cx - 2} ${cy + 12.6} Q${cx} ${cy + 13.6} ${cx + 2} ${cy + 12.6} Q${cx + 5.5} ${cy + 13.4} ${cx + 5.5} ${cy + 10.5}" stroke="${sk2}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`,
+    `<path d="M${cx + .5} ${cy + 1} L${cx - 2.4} ${cy + 12.6} Q${cx} ${cy + 14.4} ${cx + 3} ${cy + 12.4}" stroke="${sk2}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`,
+    `<path d="M${cx - 1.6} ${cy + 2} L${cx - 2.2} ${cy + 9}" stroke="${sk3}" stroke-width="1.2" opacity=".5"/><path d="M${cx + 1.6} ${cy + 2} L${cx + 2.2} ${cy + 9}" stroke="${sk3}" stroke-width="1.2" opacity=".3"/><path d="M${cx - 4.6} ${cy + 11} Q${cx - 4} ${cy + 13.6} ${cx} ${cy + 13} Q${cx + 4} ${cy + 13.6} ${cx + 4.6} ${cy + 11}" stroke="${sk2}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`,
+  ][L.nz ?? 0] || '';
+  // ---- mouth
   const my = cy + 18;
   const mouth = [
     `<path d="M${cx - 7} ${my - 1} Q${cx} ${my + 5} ${cx + 7} ${my - 1}" stroke="#7a2e2e" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
@@ -1891,8 +1946,24 @@ function faceSVG(L, o = {}) {
     `<path d="M${cx - 6} ${my + .5} L${cx + 6} ${my + .5}" stroke="#7a3a35" stroke-width="1.8" stroke-linecap="round"/>`,
     `<path d="M${cx - 6} ${my + 1.5} Q${cx} ${my - .5} ${cx + 6} ${my + 1.5}" stroke="#6e3530" stroke-width="1.9" fill="none" stroke-linecap="round"/>`,
     `<path d="M${cx - 6.5} ${my + 2} Q${cx} ${my - 1.2} ${cx + 6.5} ${my + 2}" stroke="#5e2a26" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M${cx - 9} ${my - 4} l2 2 M${cx + 9} ${my - 4} l-2 2" stroke="${sk2}" stroke-width="1"/>`,
-  ][L.ex] || '';
-  const femF = L.fem || o.fem ? `<path d="M${cx - dx - 4} ${eyY - 2.6} l-1.6 -1.4 M${cx - dx + 3.6} ${eyY - 2.6} l1.4 -1.6 M${cx + dx - 3.6} ${eyY - 2.6} l-1.4 -1.6 M${cx + dx + 4} ${eyY - 2.6} l1.6 -1.4" stroke="#1a1a1a" stroke-width=".9" stroke-linecap="round"/><path d="M${cx - 6.5} ${my} Q${cx} ${my + (L.ex <= 1 ? 4.5 : 2.2)} ${cx + 6.5} ${my} Q${cx} ${my - 2} ${cx - 6.5} ${my} Z" fill="#b8475c" opacity=".85"/><circle cx="${cx - rx + 1}" cy="${cy + 9}" r="1.8" fill="#e8c766"/><circle cx="${cx + rx - 1}" cy="${cy + 9}" r="1.8" fill="#e8c766"/>` : '';
+    `<path d="M${cx - 6} ${my + 1} Q${cx + 1} ${my + 2.4} ${cx + 7.5} ${my - 2.4}" stroke="#7a2e2e" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M${cx + 8.6} ${my - 3.4} l.8 1.6" stroke="${sk2}" stroke-width="1"/>`,
+    `<ellipse cx="${cx}" cy="${my + 1.6}" rx="6.6" ry="5.4" fill="#4a1518"/><path d="M${cx - 5.6} ${my - 1.4} Q${cx} ${my - 3} ${cx + 5.6} ${my - 1.4} L${cx + 5} ${my} L${cx - 5} ${my} Z" fill="#fff"/><ellipse cx="${cx}" cy="${my + 4.6}" rx="3.4" ry="1.6" fill="#b5474f"/><path d="M${cx - 10} ${my - 5} l2.4 2 M${cx + 10} ${my - 5} l-2.4 2" stroke="${sk2}" stroke-width="1.1"/>`,
+    `<path d="M${cx - 6.5} ${my + 2.4} Q${cx} ${my - 2} ${cx + 6.5} ${my + 2.4}" stroke="#5e2a26" stroke-width="2.1" fill="none" stroke-linecap="round"/><path d="M${cx - 8} ${my + 3} l-1 2.6 M${cx + 8} ${my + 3} l1 2.6" stroke="${sk2}" stroke-width="1"/>`,
+    `<path d="M${cx - 8.5} ${my - 2} Q${cx} ${my + 10} ${cx + 8.5} ${my - 2} Z" fill="#5a1a1e"/><path d="M${cx - 7.2} ${my - 1.2} L${cx + 7.2} ${my - 1.2} L${cx + 6.2} ${my + 1.4} L${cx - 6.2} ${my + 1.4} Z" fill="#fff"/><ellipse cx="${cx}" cy="${my + 5}" rx="3.6" ry="1.5" fill="#b5474f"/>`,
+  ][ex] || '';
+  const femF = fem ? `<path d="M${cx - dx - 4} ${eyY - 2.6} l-1.6 -1.4 M${cx - dx + 3.6} ${eyY - 2.6} l1.4 -1.6 M${cx + dx - 3.6} ${eyY - 2.6} l-1.4 -1.6 M${cx + dx + 4} ${eyY - 2.6} l1.6 -1.4" stroke="#1a1a1a" stroke-width=".9" stroke-linecap="round"/><path d="M${cx - 6.5} ${my} Q${cx} ${my + (ex <= 1 ? 4.5 : 2.2)} ${cx + 6.5} ${my} Q${cx} ${my - 2} ${cx - 6.5} ${my} Z" fill="#b8475c" opacity=".85"/><circle cx="${cx - rx + 1}" cy="${cy + 9}" r="1.8" fill="#e8c766"/><circle cx="${cx + rx - 1}" cy="${cy + 9}" r="1.8" fill="#e8c766"/>` : '';
+  // ---- skin marks
+  const R0 = srng(hashStr(String(L.sk) + L.fs + L.hs + L.ey + L.nz));
+  const marks = [
+    '',
+    Array.from({ length: 14 }, (_, i) => `<circle cx="${cx + (i % 2 ? 1 : -1) * (6 + R0() * 11)}" cy="${cy + 5 + R0() * 7}" r="${.5 + R0() * .4}" fill="${sk3}" opacity=".6"/>`).join(''),
+    `<circle cx="${cx + 11}" cy="${my - 3}" r="1.1" fill="#3a2218"/>`,
+    `<path d="M${cx + dx - 2} ${by - 4} L${cx + dx + 1} ${eyY - 2}" stroke="${shade(skin, .28)}" stroke-width="1.3" stroke-linecap="round"/>`,
+    `<path d="M${cx - 17} ${cy + 6} L${cx - 10} ${cy + 12}" stroke="${shade(skin, .25)}" stroke-width="1.4" stroke-linecap="round"/><path d="M${cx - 15.5} ${cy + 9.4} l1.6 -1.6 M${cx - 13} ${cy + 11.4} l1.6 -1.6" stroke="${shade(skin, .25)}" stroke-width=".7"/>`,
+    `<path d="M${cx - 10} ${my - 1} q-1 1.6 0 3 M${cx + 10} ${my - 1} q1 1.6 0 3" stroke="${sk2}" stroke-width="1" fill="none"/>`,
+    `<path d="M${cx - 10} ${top + 13} Q${cx} ${top + 11} ${cx + 10} ${top + 13} M${cx - 8} ${top + 16.5} Q${cx} ${top + 14.5} ${cx + 8} ${top + 16.5}" stroke="${sk2}" stroke-width=".9" fill="none" opacity=".8"/><path d="M${cx - dx - 6} ${eyY + 1} l-2.6 -1.4 M${cx - dx - 6} ${eyY + 2.4} l-2.6 .6 M${cx + dx + 6} ${eyY + 1} l2.6 -1.4 M${cx + dx + 6} ${eyY + 2.4} l2.6 .6" stroke="${sk2}" stroke-width=".8"/><path d="M${cx - 9} ${cy + 11} Q${cx - 12} ${my} ${cx - 9.6} ${my + 4} M${cx + 9} ${cy + 11} Q${cx + 12} ${my} ${cx + 9.6} ${my + 4}" stroke="${sk2}" stroke-width=".9" fill="none" opacity=".7"/>`,
+    `<path d="M${cx - 9} ${cy + 11} Q${cx - 12} ${my} ${cx - 9.6} ${my + 4} M${cx + 9} ${cy + 11} Q${cx + 12} ${my} ${cx + 9.6} ${my + 4}" stroke="${sk2}" stroke-width="1" fill="none"/>`,
+  ][L.mk ?? 0] || '';
   // ---- facial hair
   const fh = [
     '',
@@ -1902,36 +1973,82 @@ function faceSVG(L, o = {}) {
     `<path d="M${cx - rx + 2} ${cy + 2} Q${cx - rx + 3} ${cy + ry + 4} ${cx} ${cy + ry + 6} Q${cx + rx - 3} ${cy + ry + 4} ${cx + rx - 2} ${cy + 2} L${cx + rx - 5} ${cy + 4} Q${cx + 8} ${my + 2} ${cx} ${my + 4} Q${cx - 8} ${my + 2} ${cx - rx + 5} ${cy + 4} Z" fill="${hair}"/><path d="M${cx - 7} ${my - 3.5} Q${cx} ${my - 6.5} ${cx + 7} ${my - 3.5}" stroke="${hair}" stroke-width="2" fill="none"/>`,
     `<path d="M${cx - rx + 1} ${cy + 4} Q${cx - rx + 4} ${cy + ry + 2} ${cx} ${cy + ry + 2} Q${cx + rx - 4} ${cy + ry + 2} ${cx + rx - 1} ${cy + 4}" stroke="${hair}" stroke-width="2.6" fill="none"/>`,
     `<path d="M${cx - 10} ${my + 3} Q${cx - 9} ${my - 6} ${cx} ${my - 5} Q${cx + 9} ${my - 6} ${cx + 10} ${my + 3}" stroke="${hair}" stroke-width="2.3" fill="none" stroke-linecap="round"/>`,
-  ][L.fem || o.fem ? 0 : L.fh] || '';
-  // ---- body
+    `<path d="M${cx - rx + 2} ${cy + 2} Q${cx - rx + 1} ${cy + ry + 12} ${cx} ${cy + ry + 18} Q${cx + rx - 1} ${cy + ry + 12} ${cx + rx - 2} ${cy + 2} L${cx + rx - 5} ${cy + 4} Q${cx + 8} ${my + 2} ${cx} ${my + 4} Q${cx - 8} ${my + 2} ${cx - rx + 5} ${cy + 4} Z" fill="${hair}"/><path d="M${cx - 7} ${my - 3.5} Q${cx} ${my - 6.5} ${cx + 7} ${my - 3.5}" stroke="${hair}" stroke-width="2" fill="none"/><path d="M${cx - 4} ${my + 9} L${cx - 3} ${cy + ry + 12} M${cx + 3} ${my + 9} L${cx + 2} ${cy + ry + 12}" stroke="${hair2}" stroke-width=".8"/>`,
+    `<path d="M${cx - rx + 1} ${cy - 2} L${cx - rx + 2} ${cy + 16} Q${cx - 12} ${my + 4} ${cx - 9} ${my - 3} L${cx - rx + 6} ${cy + 2} Z M${cx + rx - 1} ${cy - 2} L${cx + rx - 2} ${cy + 16} Q${cx + 12} ${my + 4} ${cx + 9} ${my - 3} L${cx + rx - 6} ${cy + 2} Z" fill="${hair}"/><path d="M${cx - 9} ${my - 3.5} Q${cx} ${my - 7} ${cx + 9} ${my - 3.5}" stroke="${hair}" stroke-width="2.2" fill="none"/>`,
+    `<path d="M${cx - 2} ${my + 3.6} L${cx + 2} ${my + 3.6} L${cx} ${my + 8} Z" fill="${hair}"/>`,
+    `<path d="M${cx - rx + 2.5} ${cy + 1} L${cx - rx + 3} ${cy + 16} Q${cx - 10} ${cy + ry + 4} ${cx} ${cy + ry + 4} Q${cx + 10} ${cy + ry + 4} ${cx + rx - 3} ${cy + 16} L${cx + rx - 2.5} ${cy + 1} L${cx + rx - 5} ${cy + 3} L${cx + rx - 7} ${cy + 12} Q${cx + 8} ${my + 1} ${cx} ${my + 3} Q${cx - 8} ${my + 1} ${cx - rx + 7} ${cy + 12} L${cx - rx + 5} ${cy + 3} Z" fill="${hair}"/><path d="M${cx - 7.5} ${my - 3.5} Q${cx} ${my - 6.5} ${cx + 7.5} ${my - 3.5}" stroke="${hair}" stroke-width="2.4" fill="none"/>`,
+    `<path d="M${cx - 8} ${my - 3} Q${cx - 4} ${my - 6} ${cx} ${my - 4.6} Q${cx + 4} ${my - 6} ${cx + 8} ${my - 3}" stroke="${hair}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M${cx - 3.6} ${my + 4} Q${cx} ${my + 5} ${cx + 3.6} ${my + 4} L${cx} ${my + 13} Z" fill="${hair}"/>`,
+    Array.from({ length: 10 }, (_, i) => `<circle cx="${cx + (i % 2 ? 1 : -1) * (4 + (i * 3.7) % 13)}" cy="${my - 1 + (i * 5.3) % 10}" r="${1.6 + (i % 3) * .5}" fill="${hair}" opacity=".32"/>`).join(''),
+  ][fem ? 0 : (L.fh ?? 0)] || '';
+  // ---- body / outfit
   let body;
-  const neck = `<rect x="${cx - 8}" y="${cy + ry - 6}" width="16" height="12" fill="${sk2}"/>`;
-  if (kind === 'media') body = (o.fem || L.fem) ? `<path d="M8 110 Q10 84 34 80 L50 96 L66 80 Q90 84 92 110 Z" fill="${tc}"/><path d="M38 80 Q50 92 62 80 L58 96 L42 96 Z" fill="#f3ece6"/><path d="M40 86 Q50 94 60 86" stroke="#e8c766" stroke-width="1.2" fill="none"/>` : `<path d="M8 110 Q10 84 34 80 L50 98 L66 80 Q90 84 92 110 Z" fill="${tc}"/><path d="M39 80 L50 98 L61 80 Z" fill="#f4f4f4"/><path d="M48 84 L52 84 L54 100 L50 104 L46 100 Z" fill="${o.tie || '#b3262e'}"/><path d="M34 80 L44 96 L40 110 M66 80 L56 96 L60 110" stroke="${shade(tc, -.3)}" stroke-width="2" fill="none"/>`;
-  else if (kind === 'coach') body = `<path d="M8 110 Q10 84 34 80 L50 90 L66 80 Q90 84 92 110 Z" fill="${tc}"/><path d="M38 79 L50 92 L42 95 Z M62 79 L50 92 L58 95 Z" fill="${shade(tc, .25)}"/><rect x="66" y="94" width="12" height="7" rx="1.5" fill="${tfg}" opacity=".9"/>`;
-  else if (kind === 'recruit') body = `<path d="M10 110 Q12 86 36 82 Q50 90 64 82 Q88 86 90 110 Z" fill="${o.alt || '#3a4556'}"/><path d="M38 82 Q50 92 62 82" stroke="${shade(o.alt || '#3a4556', .3)}" stroke-width="2" fill="none"/>`;
-  else body = `<path d="M4 110 Q6 82 30 78 Q50 88 70 78 Q94 82 96 110 Z" fill="${tc}"/><path d="M30 78 Q50 88 70 78" stroke="${shade(tc, .35)}" stroke-width="3" fill="none"/><text x="50" y="106" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="${tfg}">${o.num ?? ''}</text>`;
-  // ---- accessories
+  const sw = 44 * wf, nk = [12, 16, 19, 23][bd] || 16, neck = `<rect x="${cx - nk / 2}" y="${cy + ry - 6}" width="${nk}" height="13" fill="${sk2}"/>` + (bd >= 2 ? `<path d="M${cx - nk / 2 + 1} ${cy + ry + 2} L${cx - nk / 2 + 4} ${cy + ry + 7} M${cx + nk / 2 - 1} ${cy + ry + 2} L${cx + nk / 2 - 4} ${cy + ry + 7}" stroke="${sk3}" stroke-width="1" opacity=".5"/>` : '');
+  const torso = (col, dy = 0) => `<path d="M${cx - sw - 6} 112 Q${cx - sw - 3} ${82 + dy} ${cx - 20 * wf} ${78 + dy} Q${cx} ${88 + dy} ${cx + 20 * wf} ${78 + dy} Q${cx + sw + 3} ${82 + dy} ${cx + sw + 6} 112 Z" fill="${col}"/>`;
+  const at = L.at ?? 0, dk = shade(tc, -.3), lt = shade(tc, .3);
+  const hood = col => `<path d="M${cx - 22 * wf} 79 Q${cx - 24 * wf} 70 ${cx - 14} 76 Q${cx} 92 ${cx + 14} 76 Q${cx + 24 * wf} 70 ${cx + 22 * wf} 79 Q${cx} 98 ${cx - 22 * wf} 79 Z" fill="${shade(col, -.2)}"/><path d="M${cx - 4} 88 L${cx - 5} 100 M${cx + 4} 88 L${cx + 5} 100" stroke="#f0f0f0" stroke-width="1.2"/>`;
+  if (kind === 'media') body = fem ? `<path d="M8 110 Q10 84 34 80 L50 96 L66 80 Q90 84 92 110 Z" fill="${tc}"/><path d="M38 80 Q50 92 62 80 L58 96 L42 96 Z" fill="#f3ece6"/><path d="M40 86 Q50 94 60 86" stroke="#e8c766" stroke-width="1.2" fill="none"/>` : `<path d="M8 110 Q10 84 34 80 L50 98 L66 80 Q90 84 92 110 Z" fill="${tc}"/><path d="M39 80 L50 98 L61 80 Z" fill="#f4f4f4"/><path d="M48 84 L52 84 L54 100 L50 104 L46 100 Z" fill="${o.tie || '#b3262e'}"/><path d="M34 80 L44 96 L40 110 M66 80 L56 96 L60 110" stroke="${shade(tc, -.3)}" stroke-width="2" fill="none"/>`;
+  else if (kind === 'coach') body = [
+    torso(tc) + `<path d="M38 79 L50 92 L42 95 Z M62 79 L50 92 L58 95 Z" fill="${lt}"/><rect x="66" y="94" width="12" height="7" rx="1.5" fill="${tfg}" opacity=".9"/>`,
+    torso(tc) + `<path d="M${cx - 15} 76 L${cx - 14} 84 Q${cx} 88 ${cx + 14} 84 L${cx + 15} 76 Q${cx} 81 ${cx - 15} 76 Z" fill="${dk}"/><path d="M${cx} 84 L${cx} 104" stroke="#d9d9d9" stroke-width="1.4"/><rect x="${cx - 1.6}" y="96" width="3.2" height="5" rx="1" fill="#cfcfcf"/><rect x="66" y="94" width="12" height="6" rx="1.5" fill="${tfg}" opacity=".85"/>`,
+    torso(tc) + hood(tc) + `<text x="${cx}" y="107" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="8" fill="${tfg}">${esc0(o.abbr || '').slice(0, 4)}</text>`,
+    torso('#22262e') + `<path d="M${cx - 12} 78 L${cx} 99 L${cx + 12} 78 Z" fill="#f4f4f4"/><path d="M${cx - 2} 82 L${cx + 2} 82 L${cx + 3.6} 100 L${cx} 104 L${cx - 3.6} 100 Z" fill="${tc}"/><path d="M${cx - 18} 78 L${cx - 6} 98 L${cx - 10} 112 M${cx + 18} 78 L${cx + 6} 98 L${cx + 10} 112" stroke="#14171d" stroke-width="2" fill="none"/><rect x="${cx + 15}" y="92" width="7" height="3" fill="${tc}"/>`,
+    torso(tc) + `<path d="M${cx - sw - 4} 98 L${cx - 18} 90 M${cx + sw + 4} 98 L${cx + 18} 90" stroke="#f4f4f4" stroke-width="3"/><path d="M${cx - 13} 77 Q${cx} 90 ${cx + 13} 77 L${cx + 13} 82 Q${cx} 92 ${cx - 13} 82 Z" fill="${dk}"/><path d="M${cx} 88 L${cx} 112" stroke="${dk}" stroke-width="1.3"/>`,
+    torso('#e9e9ec') + `<path d="M${cx - sw + 6} 112 Q${cx - sw + 6} 90 ${cx - 16 * wf} 82 L${cx} 104 L${cx + 16 * wf} 82 Q${cx + sw - 6} 90 ${cx + sw - 6} 112 Z" fill="${tc}"/><path d="M${cx - 10} 78 L${cx} 88 L${cx + 10} 78" stroke="#bdbdc4" stroke-width="2" fill="none"/><path d="M${cx - 1.6} 86 L${cx + 1.6} 86 L${cx + 2.6} 100 L${cx} 103 L${cx - 2.6} 100 Z" fill="${dk}"/>`,
+  ][at] || '';
+  else if (kind === 'recruit') { const alt = o.alt || '#3a4556'; body = [
+    torso(alt, 4) + `<path d="M38 82 Q50 92 62 82" stroke="${shade(alt, .3)}" stroke-width="2" fill="none"/>`,
+    torso(alt, 4) + hood(alt),
+    torso('#ece3cc', 4) + `<path d="M${cx - 30 * wf} 112 Q${cx - 30 * wf} 92 ${cx - 16} 84 Q${cx} 95 ${cx + 16} 84 Q${cx + 30 * wf} 92 ${cx + 30 * wf} 112 Z" fill="${alt}"/><path d="M${cx - 13} 81 Q${cx} 92 ${cx + 13} 81" stroke="#ece3cc" stroke-width="3" fill="none"/><text x="${cx - 12}" y="104" font-family="Georgia,serif" font-weight="700" font-size="12" fill="#ece3cc">${esc0((o.init || 'H')[0])}</text>`,
+    torso('#262a33', 4) + `<path d="M${cx - 11} 82 L${cx} 100 L${cx + 11} 82 Z" fill="#f4f4f4"/><path d="M${cx - 3} 84 L${cx + 3} 84 L${cx} 88 Z M${cx - 2} 88 L${cx + 2} 88 L${cx + 3} 99 L${cx} 102 L${cx - 3} 99 Z" fill="${alt}"/>`,
+    torso(alt, 2) + `<path d="M${cx - 18 * wf} 80 Q${cx} 90 ${cx + 18 * wf} 80" stroke="#fff" stroke-width="2.4" fill="none"/><text x="${cx}" y="107" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="14" fill="#fff">${(hashStr(o.init || 'x') % 89) + 1}</text>`,
+  ][at] || ''; }
+  else { const num = `<text x="50" y="106" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="${tfg}">${o.num ?? ''}</text>`; body = [
+    `<path d="M${cx - sw - 6} 112 Q${cx - sw - 4} 82 ${cx - 20 * wf} 78 Q50 88 ${cx + 20 * wf} 78 Q${cx + sw + 4} 82 ${cx + sw + 6} 112 Z" fill="${tc}"/><path d="M${cx - 20 * wf} 78 Q50 88 ${cx + 20 * wf} 78" stroke="${shade(tc, .35)}" stroke-width="3" fill="none"/>` + num,
+    torso('#9aa0a8') + `<path d="M${cx - 14} 78 Q${cx} 90 ${cx + 14} 78" stroke="${tc}" stroke-width="3" fill="none"/><text x="${cx}" y="104" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="8" fill="${tc}">${esc0(o.abbr || 'TEAM').slice(0, 4)}</text>`,
+    torso(tc) + hood(tc),
+    torso(tc) + `<path d="M${cx - sw - 4} 92 L${cx - 16} 86 M${cx + sw + 4} 92 L${cx + 16} 86" stroke="${tfg}" stroke-width="2.4"/><path d="M${cx - 12} 77 L${cx - 12} 84 Q${cx} 89 ${cx + 12} 84 L${cx + 12} 77" fill="${dk}"/><path d="M${cx} 86 L${cx} 112" stroke="${tfg}" stroke-width="1.2"/>`,
+    `<path d="M${cx - sw - 10} 112 Q${cx - sw - 10} 80 ${cx - sw + 6} 74 Q${cx - 18} 72 ${cx - 14} 80 Q50 88 ${cx + 14} 80 Q${cx + 18} 72 ${cx + sw - 6} 74 Q${cx + sw + 10} 80 ${cx + sw + 10} 112 Z" fill="${tc}"/><path d="M${cx - sw - 6} 82 Q${cx - sw + 4} 74 ${cx - 16} 78 M${cx + sw + 6} 82 Q${cx + sw - 4} 74 ${cx + 16} 78" stroke="${lt}" stroke-width="3" fill="none"/>` + num,
+  ][at] || ''; }
+  // ---- wear (gear & jewelry)
+  let wear = '';
+  const ew = L.ew ?? (kind === 'player' && squint ? 1 : 0);
+  const eb = `<rect x="${cx - dx - 5}" y="${eyY + 5}" width="8" height="2.4" rx="1" fill="#111" opacity=".85"/><rect x="${cx + dx - 3}" y="${eyY + 5}" width="8" height="2.4" rx="1" fill="#111" opacity=".85"/>`;
+  const band = `<path d="M${cx - rx} ${top + 12} Q${cx} ${top + 6} ${cx + rx} ${top + 12} L${cx + rx} ${top + 17} Q${cx} ${top + 11} ${cx - rx} ${top + 17} Z" fill="${kind === 'player' ? tfg : '#f2f2f2'}"/><path d="M${cx - rx} ${top + 14.5} Q${cx} ${top + 8.5} ${cx + rx} ${top + 14.5}" stroke="${tc}" stroke-width="1"/>`;
+  if (ew === 1) wear = eb;
+  else if (ew === 2) wear = band;
+  else if (ew === 3) wear = `<circle cx="${cx - rx}" cy="${cy + 9}" r="1.6" fill="#d8d8d8"/><circle cx="${cx + rx}" cy="${cy + 9}" r="1.6" fill="#d8d8d8"/>`;
+  else if (ew === 4) wear = `<path d="M${cx - 12} ${cy + ry + 2} Q${cx} ${cy + ry + 18} ${cx + 12} ${cy + ry + 2}" stroke="#e5c35a" stroke-width="1.8" fill="none" stroke-dasharray="1.6 .8"/><circle cx="${cx}" cy="${cy + ry + 11}" r="2.6" fill="#e5c35a"/>`;
+  else if (ew === 5) wear = eb + band;
+  else if (ew === 6) wear = `<path d="M${cx - rx} ${cy + 7} l1.6 2 l-1.6 2 l-1.6 -2 Z M${cx + rx} ${cy + 7} l1.6 2 l-1.6 2 l-1.6 -2 Z" fill="#e8f6ff" stroke="#9fd3ff" stroke-width=".5"/>`;
+  else if (ew === 7) wear = `<path d="M${cx - rx - 1} ${top + 15} Q${cx - rx - 1} ${top - 3} ${cx} ${top - 3} Q${cx + rx + 1} ${top - 3} ${cx + rx + 1} ${top + 15} Q${cx} ${top + 8} ${cx - rx - 1} ${top + 15} Z" fill="${kind === 'player' ? tc : '#2a2f3a'}"/><path d="M${cx + rx - 1} ${top + 13} l6 8 l-2 1.4 Z" fill="${kind === 'player' ? dk : '#1c2028'}"/>`;
+  else if (ew === 8) wear = `<path d="M${cx - 10} ${cy + ry + 2} L${cx + 4} ${cy + ry + 16}" stroke="${tc === '#222' ? '#888' : tfg}" stroke-width="1"/><rect x="${cx + 2}" y="${cy + ry + 14}" width="8" height="4.6" rx="2" fill="#c9ccd2"/>`;
+  // ---- headwear (coaches)
   let acc = '';
   const visor = `<path d="M${cx - rx - 2} ${top + 13} Q${cx} ${top + 6} ${cx + rx + 2} ${top + 13} L${cx + rx + 2} ${top + 18} Q${cx} ${top + 11} ${cx - rx - 2} ${top + 18} Z" fill="${tc}"/><path d="M${cx - rx + 2} ${top + 17} Q${cx} ${top + 27} ${cx + rx - 2} ${top + 17} Q${cx} ${top + 21} ${cx - rx + 2} ${top + 17} Z" fill="${shade(tc, -.25)}"/>`;
   const headset = `<path d="M${cx - rx - 3} ${cy} Q${cx - rx - 4} ${top - 6} ${cx} ${top - 6} Q${cx + rx + 4} ${top - 6} ${cx + rx + 3} ${cy}" stroke="#222" stroke-width="3" fill="none"/><rect x="${cx - rx - 7}" y="${cy - 5}" width="8" height="12" rx="3" fill="#2b2b2b"/><rect x="${cx + rx - 1}" y="${cy - 5}" width="8" height="12" rx="3" fill="#2b2b2b"/><path d="M${cx - rx - 3} ${cy + 6} Q${cx - rx + 2} ${my + 2} ${cx - 8} ${my}" stroke="#222" stroke-width="1.8" fill="none"/><circle cx="${cx - 8}" cy="${my}" r="2" fill="#222"/>`;
+  const glasses = `<g stroke="#1d1d1d" stroke-width="1.5" fill="rgba(200,220,255,.18)"><rect x="${cx - dx - 6}" y="${eyY - 4.5}" width="12" height="9" rx="3"/><rect x="${cx + dx - 6}" y="${eyY - 4.5}" width="12" height="9" rx="3"/><path d="M${cx - 4} ${eyY - 1} L${cx + 4} ${eyY - 1}" fill="none"/></g>`;
+  const shades = `<path d="M${cx - dx - 7} ${eyY - 4} L${cx + dx + 7} ${eyY - 4} L${cx + dx + 6} ${eyY + 2} Q${cx + dx} ${eyY + 6} ${cx + 3} ${eyY + 1} L${cx - 3} ${eyY + 1} Q${cx - dx} ${eyY + 6} ${cx - dx - 6} ${eyY + 2} Z" fill="#141414"/>`;
   if (kind === 'coach') switch (L.ac) {
     case 1: acc = visor; break;
     case 2: acc = `<path d="M${cx - rx - 2} ${top + 16} Q${cx - rx - 1} ${top - 8} ${cx} ${top - 8} Q${cx + rx + 1} ${top - 8} ${cx + rx + 2} ${top + 16} Z" fill="${tc}"/><path d="M${cx - rx + 1} ${top + 15} Q${cx} ${top + 26} ${cx + rx - 1} ${top + 15} Q${cx} ${top + 19} ${cx - rx + 1} ${top + 15} Z" fill="${shade(tc, -.25)}"/><circle cx="${cx}" cy="${top - 7.5}" r="1.6" fill="${shade(tc, -.3)}"/><text x="${cx}" y="${top + 9}" text-anchor="middle" font-family="Arial Black,Arial" font-size="8" font-weight="900" fill="${tfg}">${esc0(o.abbr || '').slice(0, 4)}</text>`; break;
     case 3: acc = headset; break;
-    case 4: acc = `<g stroke="#1d1d1d" stroke-width="1.5" fill="rgba(200,220,255,.18)"><rect x="${cx - dx - 6}" y="${eyY - 4.5}" width="12" height="9" rx="3"/><rect x="${cx + dx - 6}" y="${eyY - 4.5}" width="12" height="9" rx="3"/><path d="M${cx - 4} ${eyY - 1} L${cx + 4} ${eyY - 1}" fill="none"/></g>`; break;
-    case 5: acc = `<path d="M${cx - dx - 7} ${eyY - 4} L${cx + dx + 7} ${eyY - 4} L${cx + dx + 6} ${eyY + 2} Q${cx + dx} ${eyY + 6} ${cx + 3} ${eyY + 1} L${cx - 3} ${eyY + 1} Q${cx - dx} ${eyY + 6} ${cx - dx - 6} ${eyY + 2} Z" fill="#141414"/>`; break;
+    case 4: acc = glasses; break;
+    case 5: acc = shades; break;
     case 6: acc = headset + visor; break;
+    case 7: acc = `<path d="M${cx - rx - 2} ${top + 15} Q${cx - rx - 2} ${top - 10} ${cx} ${top - 10} Q${cx + rx + 2} ${top - 10} ${cx + rx + 2} ${top + 15} Z" fill="${tc}"/><rect x="${cx - rx - 3}" y="${top + 9}" width="${rx * 2 + 6}" height="8" rx="3" fill="${dk}"/>` + Array.from({ length: 6 }, (_, i) => `<path d="M${cx - 15 + i * 6} ${top - 6} L${cx - 15 + i * 6} ${top + 8}" stroke="${dk}" stroke-width=".8" opacity=".6"/>`).join('') + `<circle cx="${cx}" cy="${top - 11}" r="4.6" fill="${tfg}"/>`; break;
+    case 8: acc = visor + shades; break;
+    case 9: acc = `<path d="M${cx - rx + 1} ${top + 12} Q${cx - rx + 2} ${top - 9} ${cx} ${top - 9} Q${cx + rx - 2} ${top - 9} ${cx + rx - 1} ${top + 12} Z" fill="${shade(tc, -.1)}"/><path d="M${cx - rx - 7} ${top + 17} Q${cx} ${top + 8} ${cx + rx + 7} ${top + 17} L${cx + rx} ${top + 11} Q${cx} ${top + 5} ${cx - rx} ${top + 11} Z" fill="${dk}"/><path d="M${cx - rx + 1} ${top + 9} Q${cx} ${top + 4} ${cx + rx - 1} ${top + 9}" stroke="${tfg}" stroke-width="1.4" fill="none"/>`; break;
+    case 10: acc = glasses + headset; break;
   }
-  if (kind === 'player' && L.ex >= 3) acc += `<rect x="${cx - dx - 5}" y="${eyY + 5}" width="8" height="2.4" rx="1" fill="#111" opacity=".85"/><rect x="${cx + dx - 3}" y="${eyY + 5}" width="8" height="2.4" rx="1" fill="#111" opacity=".85"/>`;
   if (o.mic) acc += `<rect x="68" y="78" width="6" height="22" rx="2" fill="#222"/><circle cx="71" cy="76" r="6" fill="#333"/><rect x="64" y="84" width="14" height="8" rx="1.5" fill="${o.color || '#c22'}"/><text x="71" y="90.5" font-size="5" text-anchor="middle" fill="#fff" font-family="Arial" font-weight="700">TV</text>`;
   const bg = o.bg || shade(tc, -.55);
-  return `<svg viewBox="0 0 100 110" class="face" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${id}"><rect width="100" height="110" rx="${o.square ? 10 : 50}"/></clipPath></defs><g clip-path="url(#${id})"><rect width="100" height="110" fill="${bg}"/>${hb}${body}${neck}${ear}${head}${fh}${eye(cx - dx)}${eye(cx + dx)}${brow(-1)}${brow(1)}${nose}${mouth}${femF}${hf}${acc}</g></svg>`;
+  return `<svg viewBox="0 0 100 110" class="face" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${id}"><rect width="100" height="110" rx="${o.square ? 10 : 50}"/></clipPath></defs><g clip-path="url(#${id})"><rect width="100" height="110" fill="${bg}"/>${hb}${body}${neck}${ear}${head}${marks}${fh}${eye(cx - dx)}${eye(cx + dx)}${brow(-1)}${brow(1)}${nose}${mouth}${femF}${hf}${wear}${acc}</g></svg>`;
 }
 const esc0 = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const jerseyNum = p => p.num ?? (p.num = ({ QB:[1,19], RB:[20,39], WR:[1,19], TE:[80,89], OL:[50,79], DL:[90,99], LB:[40,59], CB:[1,39], S:[20,49], K:[1,49], P:[1,49] }[p.pos] || [1,99]).reduce((a, b) => a + hashStr(p.n + p.id) % (b - a + 1)));
-function playerFace(p, t, big) { return faceSVG(lookOf(p, 'player'), { kind: 'player', color: t.color, fg: t.fg, num: jerseyNum(p) }); }
+function playerFace(p, t, big) { return faceSVG(lookOf(p, 'player'), { kind: 'player', color: t.color, fg: t.fg, num: jerseyNum(p), abbr: t.abbr }); }
 function coachFace(c, t) { return faceSVG(lookOf(c, 'coach'), { kind: 'coach', color: t ? t.color : '#444', fg: t ? t.fg : '#fff', abbr: t ? t.abbr : '' }); }
-function recruitFace(r) { return faceSVG(lookOf(r, 'recruit'), { kind: 'recruit', alt: ['#3a4556', '#5a3a3a', '#2f5a45', '#5a4a2a', '#3a3a5a'][hashStr(r.n) % 5] }); }
+function recruitFace(r) { return faceSVG(lookOf(r, 'recruit'), { kind: 'recruit', init: r.n, alt: ['#3a4556', '#5a3a3a', '#2f5a45', '#5a4a2a', '#3a3a5a'][hashStr(r.n) % 5] }); }
 
 /* ================= PLAYBOOKS: formations, plays, coverages, matchups ================= */
 // coordinates in yards: x = downfield from the line of scrimmage (+ = toward the defense), y = lateral (+ = right)
@@ -2307,7 +2424,7 @@ function staffPoach() {
     const q = (c.know + c.tch) / 2, ch = u.w >= 10 && q >= 70 ? .28 + (q - 70) / 60 : u.w >= 8 && q >= 78 ? .15 : c.age >= 66 ? .5 : 0;
     if (R() < ch) {
       const vac = (G.vac || []).filter(id => id !== G.user && !G.teams[id].hc), toId = c.age >= 66 || !vac.length ? null : pick(vac);
-      if (toId != null) { const t = G.teams[toId], h = mkCoach(t.prestige, true); h.n = c.n; h.age = c.age; h.from = (k === 'oc' ? 'offensive' : 'defensive') + ' coordinator at ' + u.name; h[k === 'oc' ? 'off' : 'def'] = Math.max(h[k === 'oc' ? 'off' : 'def'], c.know); h.dev = Math.max(h.dev, c.tch - 5); t.hc = h; t.coachChanged = true; G.vac = G.vac.filter(id => id !== toId); }
+      if (toId != null) { const t = G.teams[toId], h = mkCoach(t.prestige, true); h.n = c.n; h.age = c.age; h.tree = G.coach.name; h.ph = null; genPhil(h); h.from = (k === 'oc' ? 'offensive' : 'defensive') + ' coordinator at ' + u.name; h[k === 'oc' ? 'off' : 'def'] = Math.max(h[k === 'oc' ? 'off' : 'def'], c.know); h.dev = Math.max(h.dev, c.tch - 5); t.hc = h; t.coachChanged = true; G.vac = G.vac.filter(id => id !== toId); }
       lost.push({ role: k, n: c.n, to: toId, retire: c.age >= 66, nfl: toId == null && c.age < 66 });
       S[k] = mkCoord(c.side, u.prestige, true); S[k].spec = c.spec;
     } }
@@ -2835,6 +2952,7 @@ const GP_OPT = {
 };
 function gpOf(t) {
   if (t.id === G.user && G.coach) { if (!G.coach.gp) G.coach.gp = { ...GP_DEF, rp: t.os === 'pass' ? 1 : t.os === 'run' ? -1 : 0, blitz: t.ds === 'agg' ? 'high' : t.ds === 'cons' ? 'low' : 'med' }; return G.coach.gp; }
+  if (!t.gp || (t.hc && t.gp.cid !== t.hc.id)) { t.gp = gpFromCoach(t); return t.gp; }
   if (!t.gp) { const r = srng(hashStr(t.key + ':gp')), hc = t.hc;
     t.gp = { tempo: r() < .15 ? 'hurry' : r() < .17 ? 'slow' : 'normal', rp: t.os === 'pass' ? (r() < .4 ? 2 : 1) : t.os === 'run' ? (r() < .4 ? -2 : -1) : 0, fourth: hasT(hc, 'gambler') ? 'agg' : r() < .2 ? 'agg' : r() < .25 ? 'cons' : 'norm',
       kick: r() < .2 ? 'fg' : r() < .15 ? 'go' : 'norm', front: r() < .55 ? '4-3' : r() < .6 ? '3-4' : 'Nickel', cover: r() < .3 ? 'man' : r() < .4 ? 'zone' : 'mix', blitz: t.ds === 'agg' ? 'high' : t.ds === 'cons' ? 'low' : 'med' }; }
@@ -2978,6 +3096,159 @@ function programSeasonEnd() {
   if (G.champ != null) ccEpisode('season');
 }
 
+/* ================= COACH BRAIN: philosophy, 4th-down EV model, clock & timeouts, halftime adjustments, careers ================= */
+// Every head coach gets a measurable philosophy (0-100 each).
+const PH_KEYS = { agg:'4th-down aggression', clock:'Clock management', adapt:'In-game adjustments', poise:'Big-game poise', disc:'Discipline', risk:'Play-call risk' };
+function genPhil(c) {
+  if (!c) return null;
+  if (c.ph) return c.ph;
+  const r = srng(hashStr((c.n || '') + ':ph:' + (c.id || 0))), g = (m, s) => m + (r() + r() + r() - 1.5) * s * 1.15;
+  const age = c.age || 50, exp = Math.min(20, c.yrs || 0);
+  const ph = {
+    agg: g(42, 16) + (hasT(c, 'gambler') ? 32 : 0) + (age < 45 ? 7 : age > 60 ? -8 : 0) + (hasT(c, 'showman') ? 5 : 0),
+    clock: g(52, 15) + (c.mot - 60) * .25 + exp * .6 + (age > 62 ? -4 : 0),
+    adapt: g(46, 14) + ((c.off + c.def) / 2 - 60) * .5 + (hasT(c, 'grinder') ? 12 : 0) + exp * .4,
+    poise: g(52, 15) + (c.titles || 0) * 5 + (hasT(c, 'thin') ? -12 : 0) + (hasT(c, 'showman') ? 4 : 0) + exp * .3,
+    disc: g(54, 14) + (hasT(c, 'grinder') ? 8 : 0) + (hasT(c, 'players') ? -4 : 0),
+    risk: g(48, 15) + (hasT(c, 'showman') ? 12 : 0) + (hasT(c, 'gambler') ? 8 : 0) + (age > 60 ? -6 : 0),
+  };
+  for (const k in ph) ph[k] = Math.round(clamp(ph[k], 5, 99));
+  c.ph = ph; return ph;
+}
+// philosophy of whoever coaches team t (your coach: from your game plan + skills)
+function philOf(t) {
+  if (t.id === G.user && G.coach) {
+    const gp = gpOf(t), r = effUser();
+    return { agg: { cons: 22, norm: 50, agg: 82 }[gp.fourth] ?? 50, clock: clamp(58 + (r.mot - 60) * .4, 20, 95), adapt: clamp(48 + ((r.off + r.def) / 2 - 60) * .55 + ((typeof myFit === 'function' ? (myFit('oc') + myFit('dc')) / 2 : 60) - 60) * .15, 15, 95),
+      poise: clamp(52 + (r.mot - 60) * .45, 15, 95), disc: 58, risk: clamp(48 + gp.rp * 6 + (gp.tempo === 'hurry' ? 6 : 0), 10, 95) };
+  }
+  return genPhil(t.hc) || { agg: 45, clock: 50, adapt: 45, poise: 50, disc: 50, risk: 48 };
+}
+const phWord = v => v >= 85 ? 'Elite' : v >= 70 ? 'Strong' : v >= 55 ? 'Solid' : v >= 40 ? 'Average' : v >= 25 ? 'Shaky' : 'Poor';
+function aggWord(v) { return v >= 80 ? 'Goes for it constantly' : v >= 62 ? 'Aggressive' : v >= 42 ? 'Situational' : v >= 25 ? 'Conservative' : 'Punts on everything'; }
+// AI game plans follow the head coach's philosophy and change when the coach changes
+function gpFromCoach(t) {
+  const c = t.hc, ph = genPhil(c), r = srng(hashStr(t.key + ':gp:' + (c ? c.id : 0)));
+  return { cid: c ? c.id : 0, tempo: ph && ph.risk >= 66 && r() < .55 ? 'hurry' : ph && ph.risk <= 30 && r() < .5 ? 'slow' : r() < .12 ? 'hurry' : 'normal',
+    rp: t.os === 'pass' ? (r() < .45 ? 2 : 1) : t.os === 'run' ? (r() < .45 ? -2 : -1) : 0, fourth: ph && ph.agg >= 68 ? 'agg' : ph && ph.agg <= 28 ? 'cons' : 'norm',
+    kick: ph && ph.agg <= 30 ? 'fg' : ph && ph.agg >= 75 ? 'go' : 'norm', front: r() < .55 ? '4-3' : r() < .6 ? '3-4' : 'Nickel', cover: r() < .3 ? 'man' : r() < .4 ? 'zone' : 'mix', blitz: t.ds === 'agg' ? 'high' : t.ds === 'cons' ? 'low' : 'med' };
+}
+// ---- 4th down: expected-points model + coach temperament
+const EP_PTS = [[1, -1.1], [10, -.45], [20, .25], [30, .85], [40, 1.45], [50, 2.05], [60, 2.65], [70, 3.25], [80, 3.9], [90, 4.65], [95, 5.25], [99, 6.0]];
+function epAt(x) { x = clamp(x, 1, 99); for (let i = 1; i < EP_PTS.length; i++) if (x <= EP_PTS[i][0]) { const [a, va] = EP_PTS[i - 1], [b, vb] = EP_PTS[i]; return va + (vb - va) * (x - a) / (b - a); } return 6; }
+const CONV = [0, .7, .6, .53, .48, .44, .4, .37, .34, .31, .29];
+function convProb(st) { const o = st[st.poss].r, d = st[other(st.poss)].r, base = st.togo <= 10 ? CONV[Math.max(1, st.togo)] : clamp(.29 - (st.togo - 10) * .02, .08, .29);
+  const edge = ((o.run + o.pass) / 2 - (d.runD + d.passD) / 2) / 100; return clamp(base + edge * .9, .05, .9); }
+function fourthEV(st) {
+  const x = st.ball, p = convProb(st), KO = .45, goal = x + st.togo >= 100;
+  const succ = goal ? 6.95 - KO : epAt(Math.min(99, x + st.togo + 2));
+  const go = p * succ + (1 - p) * -epAt(100 - x);
+  const pf = fgDist(st) <= 62 ? fgProb(st) : 0, fg = pf ? pf * (3 - KO) + (1 - pf) * -epAt(Math.max(20, 100 - x)) : -99;
+  const land = x + 42, punt = land >= 100 ? -epAt(20) : -epAt(Math.max(5, 100 - land));
+  return { go, fg, punt, p, pf };
+}
+function fourthCall(st) {
+  const side = st.poss, T = st[side].t, ph = philOf(T), ev = fourthEV(st), gp = gpOf(T);
+  const diff = st[side].sc - st[other(side)].sc, half2 = st.q >= 3, mins = (4 - st.q) * 15 + st.clock / 60;
+  // coaches are more conservative than the math; aggressive ones less so
+  let bias = .82 - ph.agg / 100 * 1.25;
+  if (T.hc && T.hc.hot >= 2) bias -= .25;                    // desperate on the hot seat
+  if (half2 && diff < 0) bias -= Math.min(.6, -diff / 20) * (1 - mins / 60);  // trailing in 2nd half
+  if (half2 && diff >= 9) bias += .25;                       // protect the lead
+  if (st.togo <= 1) bias -= .15;                             // short yardage feels safer
+  const goV = ev.go - bias + gauss(0, .18);
+  if (gp.kick === 'fg' && ev.pf >= .55 && !(st.q === 4 && diff < -3)) return 'fg';
+  const best = Math.max(ev.fg, ev.punt);
+  if (goV > best) return goCall(st);
+  return ev.fg >= ev.punt ? 'fg' : 'punt';
+}
+// ---- clock management: timeouts, two-minute timeout, hurry-up & milking clock
+function clockAdjust(st, os, k, time, oc) {
+  if (st.ot || oc === 'kneel') return time;
+  const ds = other(os), q = st.q, inB = ['run', 'comp', 'sack', 'fum'].includes(k), lateH = (q === 2 || q === 4) && st.clock <= 240;
+  const diffO = st[os].sc - st[ds].sc, phO = philOf(st[os].t), phD = philOf(st[ds].t);
+  // offense hurrying (two-minute drill) or bleeding the clock
+  if (lateH && inB) {
+    const needs = q === 2 ? st.clock <= 120 : diffO <= 0;
+    if (needs) time = Math.round(time * (phO.clock >= 70 ? .42 : phO.clock >= 45 ? .52 : .66));
+    else if (q === 4 && diffO > 0) time = Math.min(45, Math.round(time * (phO.clock >= 60 ? 1.18 : 1.05)));
+  }
+  // defense: stop the clock when trailing late
+  if (q === 4 && inB && st.tmo && st.tmo[ds] > 0 && diffO > 0 && diffO <= 16 && st.clock - time <= (phD.clock >= 60 ? 200 : 140) && st.clock > 8 && R() < (phD.clock >= 60 ? .9 : .55)) {
+    st.tmo[ds]--; time = Math.min(time, ri(5, 8)); st.log.push({ note: true, txt: `⏱️ Timeout, ${st[ds].t.abbr} (${st.tmo[ds]} left).` });
+  }
+  // offense uses its own timeouts late when trailing / end of half for a kick
+  else if (inB && st.tmo && st.tmo[os] > 0 && ((q === 4 && diffO <= 0 && st.clock <= 90) || (q === 2 && st.clock <= 45 && st.ball >= 50)) && st.clock - time > 0 && R() < (phO.clock >= 50 ? .85 : .5)) {
+    st.tmo[os]--; time = Math.min(time, ri(5, 8)); st.log.push({ note: true, txt: `⏱️ Timeout, ${st[os].t.abbr} (${st.tmo[os]} left).` });
+  }
+  // bad clock managers occasionally waste time
+  if (lateH && phO.clock < 35 && diffO < 0 && R() < .1) { time += ri(8, 15); st.log.push({ note: true, txt: `😬 ${st[os].t.abbr} lets precious seconds tick away. Clock management under fire.` }); }
+  // mandatory two-minute timeout (each half)
+  if ((q === 2 || q === 4) && st.clock > 120 && st.clock - time < 120) { time = st.clock - 120; st.log.push({ note: true, txt: '⏱️ Two-minute timeout.' }); }
+  return time;
+}
+// ---- halftime adjustments
+function trackYards(st, os, k, y) {
+  const Y = st.yd || (st.yd = { h: { r: 0, rn: 0, p: 0, pn: 0 }, a: { r: 0, rn: 0, p: 0, pn: 0 } });
+  if (k === 'run' || k === 'fum') { Y[os].r += y || 0; Y[os].rn++; } else if (['comp', 'inc', 'int', 'pick6', 'sack'].includes(k)) { Y[os].p += y || 0; Y[os].pn++; }
+}
+function halftimeAdjust(st) {
+  if (!st.yd) return;
+  st.tmo = { h: 3, a: 3 }; st.adj = [];
+  for (const d of ['h', 'a']) {
+    const o = other(d), Y = st.yd[o], ph = philOf(st[d].t), skill = clamp((ph.adapt - 35) / 18, 0, 3.4), trailing = st[d].sc < st[o].sc;
+    const ypc = Y.rn ? Y.r / Y.rn : 4.5, ypa = Y.pn ? Y.p / Y.pn : 6.5, amt = Math.round(skill * (trailing ? 1 : .55) * 10) / 10;
+    if (amt < .4) continue;
+    if (ypc >= 5.2 && ypc - 5.2 >= (ypa - 7.5) / 1.6) { st[d].r.runD += amt; st.adj.push({ t: d, txt: `${st[d].t.abbr} loads the box after giving up ${ypc.toFixed(1)} a carry.` }); }
+    else if (ypa >= 7.5) { st[d].r.passD += amt; st.adj.push({ t: d, txt: `${st[d].t.abbr} rolls coverage to take away the deep ball.` }); }
+    // offense side
+    const mine = st.yd[d], myc = mine.rn ? mine.r / mine.rn : 4.5, mya = mine.pn ? mine.p / mine.pn : 6.5;
+    if (trailing && myc < 3.6 && mya >= 6) { st[d].r.pass += amt * .7; st.adj.push({ t: d, txt: `${st[d].t.abbr} goes to the air after the run game stalls.` }); }
+    else if (trailing && mya < 5.5 && myc >= 4.5) { st[d].r.run += amt * .7; st.adj.push({ t: d, txt: `${st[d].t.abbr} leans on the ground game.` }); }
+  }
+  for (const a of st.adj) st.log.push({ note: true, txt: '🧠 Halftime adjustment: ' + a.txt });
+}
+// big-game poise: how a coach's team handles the spotlight
+function poiseShift(t, g) {
+  if (!g) return 0;
+  const big = g.k !== 'reg' || (rivalName(g.h, g.a) != null) || (G.teams[g.h].rk <= 15 && G.teams[g.a].rk <= 15);
+  if (!big) return 0;
+  return (philOf(t).poise - 50) / 30;
+}
+// ---- careers: history, development, coaching trees
+function coachSeasonCareer(t, c) {
+  seedCoachPasts();
+  genPhil(c);
+  (c.hist = c.hist || []).push({ y: G.year, t: t.id, w: t.w, l: t.l, rk: t.rk <= 25 ? t.rk : 0, ch: G.champ === t.id ? 1 : 0 });
+  if (c.hist.length > 40) c.hist.shift();
+  const young = (c.age || 50) < 46, old = (c.age || 50) > 62;
+  c.ph.clock = Math.round(clamp(c.ph.clock + (young ? ri(0, 2) : old ? -ri(0, 2) : ri(-1, 1)), 5, 99));
+  c.ph.adapt = Math.round(clamp(c.ph.adapt + (young ? ri(0, 2) : old ? -ri(0, 1) : ri(-1, 1)), 5, 99));
+  if (G.champ === t.id || t.rk <= 4) c.ph.poise = Math.min(99, c.ph.poise + ri(1, 3));
+  if (c.hot >= 2) c.ph.agg = Math.min(99, c.ph.agg + 2);  // pressure breeds gambling
+  if (old) c.ph.agg = Math.max(5, c.ph.agg - 1);
+}
+// one-time backstory for the coaches a league starts with: prior seasons, prior job, mentors
+function seedCoachPasts() {
+  if (!G || G.cpSeed) return; G.cpSeed = 1;
+  const r = srng(hashStr('cpast:' + (G.year || 0) + ':' + G.teams.length)), ri2 = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const pool = G.teams.filter(t => t.hc && t.id !== G.user);
+  for (const t of pool) { const c = t.hc; if (c.hist && c.hist.length) continue; const yrs = Math.min(c.yrs || 0, 12); c.past = [];
+    for (let i = yrs; i >= 1; i--) { const exp = 1.5 + (t.prestige || 50) / 14 + ((c.off + c.def) / 2 - 60) / 8, w = clamp(Math.round(exp + (r() + r() - 1) * 3.5), 1, 12); c.past.push({ y: G.year - i, t: t.id, w, l: 12 - w, pre: 1 }); }
+    if (!c.from) c.from = (c.age || 50) - yrs > 44 && r() < .45 ? 'a head coaching job at ' + pick(G.teams).name : r() < .5 ? 'offensive coordinator at ' + pick(G.teams).name : 'defensive coordinator at ' + pick(G.teams).name;
+  }
+  // mentors: some younger coaches came up under an older, established one
+  const vets = pool.filter(t => (t.hc.age || 50) >= 54 && t.prestige >= 60);
+  for (const t of pool) if (!t.hc.tree && (t.hc.age || 50) <= 50 && vets.length && r() < .4) { const m = vets[Math.floor(r() * vets.length)]; if (m !== t) { t.hc.tree = m.hc.n; if (/coordinator at/.test(t.hc.from || '')) t.hc.from = t.hc.from.replace(/ at .*/, ' at ' + m.name); } }
+}
+function coachCareerLine(c) {
+  seedCoachPasts();
+  const H = [...(c.past || []), ...(c.hist || [])], w = H.reduce((s, x) => s + x.w, 0), l = H.reduce((s, x) => s + x.l, 0), stops = [];
+  for (const x of H) { const last = stops[stops.length - 1]; if (!last || last.t !== x.t) stops.push({ t: x.t, y0: x.y, y1: x.y, w: x.w, l: x.l }); else { last.y1 = x.y; last.w += x.w; last.l += x.l; } }
+  return { w: w || c.w || 0, l: l || c.l || 0, stops, titles: c.titles || 0 };
+}
+function treeOf(name) { seedCoachPasts(); const out = []; for (const t of G.teams) if (t.hc && t.hc.tree === name) out.push(t); return out; }
+
 /* ================= MEDIA: TV crew, pregame picks, halftime, booth, postgame interviews, Chain & Chone ================= */
 // all on-air people are original fictional characters
 const CREW = {
@@ -3029,6 +3300,7 @@ function halftimeShow(st, g) {
   const box = topPerformers(st), bl = s => box[s].qb ? `${box[s].qb.n} is ${box[s].qb.pc}-of-${box[s].qb.pa} for ${box[s].qb.py} yards` : box[s].rb ? `${box[s].rb.n} has ${box[s].rb.ry} rushing yards` : null;
   const lk = lead ? (lead === H ? 'h' : 'a') : 'h'; if (bl(lk)) lines.push([CREW.booth[1], `${bl(lk)}. ${d >= 17 ? `${tr.name} has to completely change the plan in the locker room.` : d >= 8 ? `${tr.name} needs a quick start to the third quarter.` : 'This is anybody\'s game.'}`]);
   lines.push([CREW.panel[1], alerts.length ? `Upset alert! ${alerts.map(x => { const fH = x.line >= 0, dg = G.teams[fH ? x.a : x.h]; return `${dg.name} leads ${G.teams[fH ? x.h : x.a].name} ${Math.max(...x.ht)}-${Math.min(...x.ht)}`; }).join('. ')}.` : 'No upset alerts around the country right now. The favorites are handling business.']);
+  if (st.adj && st.adj.length) lines.push([CREW.side, `From the locker rooms: ${st.adj.slice(0, 2).map(a => a.txt).join(' And ')}`]);
   if (alerts.length) lines.push([CREW.panel[3], pick(['I TOLD you. I told all of you!', 'Chaos! This is why we love college football!', 'Somebody check on the betting favorites.'])]);
   else lines.push([CREW.panel[0], pick(['The good teams are playing like good teams today.', 'Second halves are where coaching shows up. Watch the adjustments.'])]);
   return { lines, scores: big.map(x => ({ h: x.h, a: x.a, hs: x.ht[0], as: x.ht[1], alert: alerts.includes(x) })) };
@@ -3502,7 +3774,7 @@ function renderSetup() {
 const lookTarget = k => k === 'setup' ? UI.look : k === 'coach' ? (G.coach.look || (G.coach.look = { ...lookOf(G.coach, 'coach') })) : (() => { const p = tn(G.user).roster.find(x => x.id === +k.slice(2)); if (!p) return null; return p.look || (p.look = { ...lookOf(p, 'player') }); })();
 function lookEditor(k, L, isCoach) {
   const rows = LOOK_KEYS.filter(x => isCoach || x !== 'ac').map(x => {
-    const opt = LOOK[x].o, v = L[x] ?? 0, isCol = opt[0][0] === '#';
+    const opt = lookOpts(x, isCoach), v = Math.min(L[x] ?? (x === 'bd' ? 1 : 0), opt.length - 1), isCol = opt[0][0] === '#';
     return `<div class="lkrow"><span class="lkl">${LOOK[x].l}</span><button class="btn sm ghost" data-a="lk" data-t="${k}" data-k="${x}" data-v="-1">‹</button><span class="lkv">${isCol ? `<i class="sw" style="background:${opt[v]}"></i>` : esc(opt[v])}</span><button class="btn sm ghost" data-a="lk" data-t="${k}" data-k="${x}" data-v="1">›</button></div>`;
   }).join('');
   return `<div class="lked">${rows}<button class="btn sm full" data-a="lkrand" data-t="${k}">🎲 Randomize</button></div>`;
@@ -3557,7 +3829,7 @@ function viewHome() {
       <div class="vs"><div class="side"><span class="pf md">${myCoachFace()}</span>${chip(t)}<div>${rkTag(t)}${esc(t.name)}</div><div class="muted sm">${t.w}-${t.l} · HC ${esc(C.name)}</div></div>
       <div class="at">${home ? 'vs' : '@'}</div>
       <div class="side">${o.hc ? `<span class="pf md">${coachFace(o.hc, o)}</span>` : ''}${chip(o)}<div>${rkTag(o)}${esc(o.name)}</div><div class="muted sm">${o.w}-${o.l}${o.hc ? ' · HC ' + esc(o.hc.n.split(' ').slice(-1)[0]) + ' (' + coachOvr(o.hc) + ')' : ''}</div></div></div>
-      ${o.hc ? `<div class="muted sm" style="text-align:center;margin:-4px 0 10px">${esc(o.hc.n)}: ${esc(traitTxt(o.hc))}${o.hc.focus === G.year ? ' · <b>football-only mode</b>' : ''}</div>` : ''}
+      ${o.hc ? `<div class="muted sm" style="text-align:center;margin:-4px 0 10px">${esc(o.hc.n)}: ${esc(traitTxt(o.hc) || 'no notable traits')}${o.hc.focus === G.year ? ' · <b>football-only mode</b>' : ''}<br>${esc(aggWord(philOf(o).agg))} on 4th down · clock ${phWord(philOf(o).clock).toLowerCase()} · <a class="lnk" data-a="coachinfo" data-id="${o.id}">Scout this coach ›</a></div>` : ''}
       <div class="cmp">${cmpRow('Offense', r.off, or.off)}${cmpRow('Defense', r.def, or.def)}${cmpRow('Pass', r.pass, or.pass)}${cmpRow('Run', r.run, or.run)}${cmpRow('Chemistry', t.chem ?? 50, o.chem ?? 50)}</div>
       ${matchupCard(g)}
       ${pregameCard(g)}
@@ -3687,6 +3959,7 @@ function viewMore() {
     <p class="muted sm">Earn points by winning and hitting your AD's goals. Each point adds +2.</p>
     ${COACH_KEYS.map(k => `<div class="skill"><span class="sk">${COACH_LABEL[k]}</span><div class="bar grow"><i style="width:${C.r[k]}%;background:var(--team)"></i></div><b class="sv">${C.r[k]}</b><button class="btn sm" data-a="skill" data-v="${k}" ${C.sp <= 0 || C.r[k] >= 99 ? 'disabled' : ''}>+</button></div>`).join('')}
     <p class="muted sm" style="margin-top:8px">Offense/Defense boost your units in every game · Recruiting raises prospect and transfer interest · Development speeds offseason player growth · Game Day lifts both sides of the ball.</p></div>
+  ${identityCard()}
   ${staffCard()}
   <div class="card school"><div class="row gap"><div class="logo" style="background:${t.color};color:${t.fg}">${esc(t.abbr)}</div><div><h3 style="margin:0">${esc(teamName(t))}</h3><div class="muted sm">${CONFS[t.conf]} · Colors: ${esc(colorWord(t.color))} and white</div></div></div>
     <div class="lbl">Chant</div><div class="b">“${esc(t.chant)}”</div><div class="muted sm">Student section call &amp; response: ${esc(t.cr)}</div>
@@ -3902,6 +4175,7 @@ function recSheet(r) {
 function renderModal() {
   const el = $('#modal');
   if (UI.rmod != null) { const r = G.recruits.find(x => x.id === UI.rmod); if (r) { el.classList.add('show'); el.innerHTML = recSheet(r); return; } UI.rmod = null; }
+  if (UI.cmod != null) { const t = G.teams[UI.cmod]; if (t && (t.hc || t.id === G.user)) { el.classList.add('show'); el.innerHTML = coachSheet(t); return; } UI.cmod = null; }
   if (!UI.modal) { el.classList.remove('show'); el.innerHTML = ''; return; }
   const p = tn(G.user).roster.find(x => x.id === UI.modal);
   if (!p) { UI.modal = null; el.classList.remove('show'); return; }
@@ -4191,8 +4465,8 @@ function act(a, el) {
   switch (a) {
     case 'age': UI.coachName = ($('#cname') || {}).value || UI.coachName; UI.age = clamp(UI.age + (+v), 28, 65); renderSetup(); return;
     case 'lkopen': { const k = el.dataset.t; if (k === 'setup') UI.coachName = ($('#cname') || {}).value || UI.coachName; UI.edit = UI.edit === k ? null : k; if (G && G.phase !== 'setup' && G.coach) save(); k === 'setup' ? renderSetup() : render(); return; }
-    case 'lk': { const k = el.dataset.t, L = lookTarget(k); if (!L) return; if (k === 'setup') UI.coachName = ($('#cname') || {}).value || UI.coachName; const key = el.dataset.k, n = LOOK[key].o.length; L[key] = (((L[key] ?? 0) + (+v)) % n + n) % n; if (k !== 'setup') save(); k === 'setup' ? renderSetup() : render(); return; }
-    case 'lkrand': { const k = el.dataset.t, isC = k !== 'setup' && k !== 'coach' ? 'player' : 'coach', nl = genLook(Math.floor(Math.random() * 1e9), isC, k === 'setup' ? UI.age : null); if (k === 'setup') { UI.coachName = ($('#cname') || {}).value || UI.coachName; UI.look = nl; renderSetup(); return; } const L = lookTarget(k); Object.assign(L, nl); save(); render(); return; }
+    case 'lk': { const k = el.dataset.t, L = lookTarget(k); if (!L) return; if (k === 'setup') UI.coachName = ($('#cname') || {}).value || UI.coachName; const key = el.dataset.k, n = lookOpts(key, k === 'setup' || k === 'coach').length; L[key] = (((L[key] ?? (key === 'bd' ? 1 : 0)) + (+v)) % n + n) % n; if (k !== 'setup') save(); k === 'setup' ? renderSetup() : render(); return; }
+    case 'lkrand': { const k = el.dataset.t, isC = k !== 'setup' && k !== 'coach' ? 'player' : 'coach', nl = genLook(Math.floor(Math.random() * 1e9), isC, k === 'setup' ? UI.age : null, isC === 'player' ? ((tn(G.user).roster.find(x => x.id === +k.slice(2)) || {}).pos) : null); if (k === 'setup') { UI.coachName = ($('#cname') || {}).value || UI.coachName; UI.look = nl; renderSetup(); return; } const L = lookTarget(k); Object.assign(L, nl); save(); render(); return; }
     case 'retire': if (!UI.confirmRet) { UI.confirmRet = true; render(); return; } UI.confirmRet = false; retireCoach(); save(); UI.tab = 'home'; render(); window.scrollTo(0, 0); return;
     case 'retirenow': retireCoach(); save(); render(); window.scrollTo(0, 0); return;
     case 'sf': UI.sf = v; UI.flim = 30; render(); return;
@@ -4229,7 +4503,7 @@ function act(a, el) {
     case 'simend': simEnd(); return;
     case 'endgame': if (ANIM) return; endLive(); return;
     case 'player': UI.modal = id; UI.payMsg = ''; renderModal(); return;
-    case 'close': UI.modal = null; UI.payMsg = ''; renderModal(); return;
+    case 'close': UI.modal = null; UI.cmod = null; UI.payMsg = ''; renderModal(); return;
     case 'rview': UI.rview = v; render(); return;
     case 'conf': UI.conf = +v; render(); return;
     case 'os': case 'ds': tn(G.user)[a] = v; save(); render(); return;
@@ -4488,6 +4762,7 @@ function act2(a, el, id, v) {
     case 'dmove': { const p = u.roster.find(x => x.id === id); if (p) { moveDepth(u, p.pos, id, +v); save(); render(); } return true; }
     case 'dreset': resetDepth(u, v || null); save(); render(); return true;
     case 'hv2': UI.hv2 = v; render(); return true;
+    case 'coachinfo': UI.cmod = id; renderModal(); return true;
     case 'h2h': UI.h2h = id; render(); return true;
     case 'rsc': UI.rsc = v; render(); return true;
     case 'meetdon': { const d = donorsOf(u).find(x => x.id === +v); const r = d ? meetDonor(d) : 'Not found.'; toast(typeof r === 'string' ? r : `${d.n.split(' ')[0]} enjoyed the meeting (+${r} mood).`); save(); render(); return true; }
@@ -4516,7 +4791,43 @@ function respCard() {
     return `<div class="rq">${src ? `<div class="rqp">${avatar(src.a)}<div class="grow"><div class="xs b">${esc(src.a.n)} <span class="muted">@${esc(src.a.h)}</span></div><div class="sm">${richText(src.txt)}</div><div class="muted xs">❤️ ${kfmt(src.lk)} · 🔁 ${kfmt(src.rp)}</div></div></div>` : ''}<div class="muted xs" style="margin:6px 0">${esc(R0.q)}</div><div class="ans">${R0.o.map((o, j) => `<button class="btn sm ghost" data-a="resp" data-t="${i}" data-v="${j}">${esc(o[0])}</button>`).join('')}</div></div>`; }).join('')}</div>`;
 }
 
+/* ---------- coach brain: profiles, identity, coaching tree ---------- */
+function phBars(ph) {
+  return Object.keys(PH_KEYS).map(k => `<div class="skill"><span class="sk">${PH_KEYS[k]}</span><div class="bar grow"><i style="width:${ph[k]}%;background:${ph[k] >= 70 ? 'var(--good)' : ph[k] >= 40 ? 'var(--team)' : 'var(--bad)'}"></i></div><b class="sv">${Math.round(ph[k])}</b></div>`).join('');
+}
+function coachTendencies(t) {
+  const ph = philOf(t), gp = gpOf(t), out = [];
+  out.push(`${aggWord(ph.agg)} on fourth down`);
+  out.push(ph.clock >= 70 ? 'Sharp with the clock and timeouts' : ph.clock < 35 ? 'Prone to clock mistakes late' : 'Average late-game clock work');
+  out.push(ph.adapt >= 70 ? 'Makes real halftime adjustments' : ph.adapt < 35 ? 'Rarely adjusts at the half' : 'Some halftime tweaks');
+  out.push(ph.poise >= 70 ? 'Teams rise in big games' : ph.poise < 35 ? 'Teams tighten up in big games' : 'Steady in big games');
+  out.push(ph.risk >= 66 ? 'Loves the deep shot' : ph.risk <= 33 ? 'Dink-and-dunk, ball-control' : 'Balanced shot selection');
+  out.push(ph.disc >= 68 ? 'Disciplined — protects the football' : ph.disc < 35 ? 'Sloppy ball security' : 'Average ball security');
+  if (gp) out.push(`Tempo: ${gp.tempo === 'hurry' ? 'hurry-up' : gp.tempo === 'slow' ? 'huddle & grind' : 'normal'} · ${gp.front || '4-3'} front · ${gp.blitz || 'med'} blitz rate`);
+  return out;
+}
+function coachSheet(t) {
+  const mine = t.id === G.user, c = mine ? null : t.hc, ph = philOf(t);
+  const name = mine ? 'Coach ' + G.coach.name : c.n, face = mine ? myCoachFace() : coachFace(c, t);
+  const car = mine ? null : coachCareerLine(c), tree = treeOf(mine ? G.coach.name : c.n).filter(x => x.id !== t.id);
+  const stops = car ? car.stops.slice(-6).reverse().map(s => `<div class="srow"><span class="grow">${esc(G.teams[s.t].name)}</span><span class="muted sm">${s.y0}${s.y1 !== s.y0 ? '–' + s.y1 : ''}</span><b style="margin-left:8px">${s.w}-${s.l}</b></div>`).join('') : '';
+  return `<div class="sheet"><div class="row sb"><div class="row gap"><span class="pf lg">${face}</span><div><div class="b big3">${esc(name)}</div><div class="muted">${esc(t.name)} · Age ${mine ? G.coach.age || '—' : c.age || '—'}${!mine ? ` · ${c.yrs || 0} yr${c.yrs === 1 ? '' : 's'} there` : ''}</div>${!mine && c.tr && c.tr.length ? `<div class="muted sm">${esc(traitTxt(c))}</div>` : ''}</div></div><button class="btn sm ghost" data-a="close">✕</button></div>
+   ${!mine ? `<div class="grid3" style="margin:12px 0"><div><div class="big2">${car.w}-${car.l}</div><div class="muted sm">Career</div></div><div><div class="big2">${c.titles || 0}</div><div class="muted sm">Titles</div></div><div><div class="big2">${coachOvr(c)}</div><div class="muted sm">Rating</div></div></div>` : ''}
+   <div class="lbl">Philosophy</div>${phBars(ph)}
+   <div class="lbl">Scouting report</div><ul class="tight">${coachTendencies(t).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+   ${!mine && c.from ? `<div class="lbl">Background</div><div class="muted sm">Hired from ${esc(c.from)}${c.tree ? ` · Coaching tree: <b>${esc(c.tree)}</b>` : ''}</div>` : ''}
+   ${stops ? `<div class="lbl">Career stops</div>${stops}` : ''}
+   ${tree.length ? `<div class="lbl">Coaching tree — former assistants now leading programs</div>${tree.map(x => `<div class="srow"><span class="pf sm">${coachFace(x.hc, x)}</span><span class="grow">${esc(x.hc.n)}</span><span class="muted sm">${esc(x.name)} · ${x.w}-${x.l}</span></div>`).join('')}` : ''}
+  </div>`;
+}
+function identityCard() {
+  const u = tn(G.user), ph = philOf(u), tree = treeOf(G.coach.name);
+  return `<div class="card"><div class="row sb"><h3 style="margin:0">Coaching identity</h3><a class="lnk" data-a="coachinfo" data-id="${u.id}">Full profile ›</a></div>
+    <p class="muted sm">How your sideline decisions play out in sims. Set 4th-down style and tempo in your Game Plan; Game Day and coordinator fit sharpen clock work and halftime adjustments.</p>
+    ${phBars(ph)}
+    ${tree.length ? `<div class="lbl">Your coaching tree</div>${tree.map(x => `<div class="srow"><span class="pf sm">${coachFace(x.hc, x)}</span><span class="grow">${esc(x.hc.n)}</span><span class="muted sm">${esc(x.name)} · ${x.w}-${x.l}</span></div>`).join('')}` : `<p class="muted sm">No coaching tree yet — when your coordinators get hired away as head coaches, they show up here.</p>`}</div>`;
+}
+
 </script>
-<script>if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
-</body>
+<script>if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script></body>
 </html>
