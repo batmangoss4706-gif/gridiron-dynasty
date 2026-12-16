@@ -4536,132 +4536,9 @@ function lineup(fk, dk) {
   return { off, def };
 }
 function dot(x, y, fill, stroke, id, r = 1.15) { return `<circle ${id ? `id="${id}"` : ''} cx="${y}" cy="${-x}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width=".35"/>`; }
-function drawIdle() {
-  const svg = $('#fsvg'); if (!svg || !LIVE || LIVE.st.over) { if (svg) svg.innerHTML = `<rect x="-40" y="-60" width="80" height="120" fill="#1f6b3a"/>`; return; }
-  const st = LIVE.st, us = userSide(), offT = st[st.poss].t, defT = st[other(st.poss)].t, snap = { ball: st.ball, togo: st.togo };
-  const fk = st.poss === us ? UI.gform : PLAYBOOKS[teamBook(offT)].f[0];
-  const { off, def } = lineup(fk, st.poss === us ? '4-3' : (UI.sugg && DEFS[UI.sugg] ? DEFS[UI.sugg].f : '4-3'));
-  let s = fieldBG(snap, offT, defT);
-  for (const [, [x, y]] of off) s += dot(x, y, offT.color, '#fff');
-  for (const [, [x, y]] of def) s += dot(x, y, '#f4f4f4', '#111');
-  s += `<ellipse cx="0" cy=".6" rx=".5" ry=".8" fill="#7a3b12"/>`;
-  svg.setAttribute('viewBox', '-27 -26 54 36'); svg.innerHTML = s;
-}
 /* ---------------- play animation ---------------- */
 function polyAt(pts, d) { let acc = 0; for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], L = Math.hypot(x1 - x0, y1 - y0); if (acc + L >= d) { const u = (d - acc) / L; return [lerp(x0, x1, u), lerp(y0, y1, u)]; } acc += L; } return pts[pts.length - 1]; }
 const polyLen = pts => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
-function buildScene(e, snap) {
-  const an = e.an, st = LIVE.st, offT = st[an.os].t, defT = st[other(an.os)].t;
-  const po = an.po ? PLAYS[an.po] : null, dO = an.do ? DEFS[an.do] : null, k = an.k, run = k === 'run' || k === 'fum';
-  const fk = an.f || (run ? 'single' : 'spread'), F = OFF_FORMS[fk] || OFF_FORMS.spread, dk = dO ? dO.f : (e.dc === 'run' ? '4-3' : e.dc === 'pass' ? 'Nickel' : '4-3');
-  const A = []; const goal = 100 - snap.ball;
-  const qb0 = F.qb, under = qb0[0] > -3, drop = has(po, 'boot') ? [-6, 8] : [under ? -7 : qb0[0] - 1.5, qb0[1]];
-  // offensive line
-  OL_POS.forEach(([x, y]) => A.push({ o: 1, kf: [[0, x, y], [.35, x + (run ? 1.3 : -1.3), y], [1, x + (run ? 1.8 : -1.6), y]] }));
-  let carKf = null, ballKf = null, catchPt = null, tgtKf = null;
-  const y = an.y ?? 0, finalX = clamp(y, -15, goal + 3);
-  if (run) {
-    const slot = an.car || 'RB', start = slot === 'QB' ? qb0 : (F.s[slot] || F.s.RB || [-6, 0]);
-    const path = RUN_PATHS[(po && po.path) || (e.oc === 'or' ? 'outside' : 'inside')], last = path[path.length - 1];
-    const mesh = slot === 'QB' ? qb0 : [qb0[0] - .6, qb0[1] + (start[1] > qb0[1] ? 1 : -1) * .8];
-    const sx = last[0] > 0 ? (finalX - mesh[0]) / last[0] : 1, sy = finalX < 2 ? .5 : 1;
-    carKf = [[0, ...start], [.14, ...mesh], ...path.map((p, i) => [.2 + .8 * (i + 1) / path.length, mesh[0] + p[0] * sx, mesh[1] + p[1] * sy])];
-    carKf[carKf.length - 1][1] = finalX;
-    A.push({ o: 1, car: 1, qb: slot === 'QB' ? 1 : 0, kf: carKf });
-    if (slot !== 'QB') A.push({ o: 1, qb: 1, kf: [[0, ...qb0], [.14, qb0[0] - .4, qb0[1]], [.5, qb0[0] - 1.6, qb0[1] - (mesh[1] > 0 ? 3 : -3)], [1, qb0[0] - 2, qb0[1] - (mesh[1] > 0 ? 4 : -4)]] });
-    for (const [s2, p] of Object.entries(F.s)) if (s2 !== slot) A.push({ o: 1, kf: [[0, ...p], [.4, p[0] + 2.5, p[1] * .95], [1, p[0] + 4.5, p[1] * .9]] });
-    ballKf = [[0, ...qb0], [.14, ...mesh], ...carKf.slice(2)];
-    if (k === 'fum') ballKf.push([1.15, finalX + 1.5, carKf[carKf.length - 1][2] + 1.5]);
-  } else {
-    const sack = k === 'sack';
-    const qbKf = sack ? [[0, ...qb0], [.3, ...drop], [.45, finalX, drop[1]], [1, finalX, drop[1]]] : [[0, ...qb0], [.3, ...drop], [1, ...drop]];
-    A.push({ o: 1, qb: 1, kf: qbKf });
-    const air = clamp(an.air ?? 8, -3, goal + 2);
-    for (const [slot, p] of Object.entries(F.s)) {
-      const side = p[1] >= 0 ? 1 : -1;
-      let rn = po && po.r ? po.r[slot] : null;
-      if (!rn) rn = slot === 'RB' || slot === 'FB' ? 'check' : slot === 'TE' ? 'flat' : e.oc === 'sp' ? pick(['slant', 'curl', 'stick']) : e.oc === 'mp' ? pick(['curl', 'out', 'dig']) : pick(['go', 'post', 'corner']);
-      const pts = [[0, 0], ...ROUTES[rn](side)].map(([dx, dy]) => [p[0] + dx, p[1] + dy]);
-      const isT = an.slot === slot && !sack;
-      if (isT) {
-        let cpt = null; const total = polyLen(pts);
-        for (let d = 0; d <= total; d += .25) { const q = polyAt(pts, d); if (q[0] >= air) { cpt = q; break; } }
-        if (!cpt) { const l = pts[pts.length - 1], pl = pts[pts.length - 2], dx = l[0] - pl[0], dy = l[1] - pl[1], n = Math.max(.01, Math.hypot(dx, dy)); cpt = dx > .3 ? [air, l[1] + dy / dx * (air - l[0])] : [air, l[1] + (dy / n) * 2]; }
-        cpt[1] = clamp(cpt[1], -25.5, 25.5); catchPt = cpt;
-        const kf = [[0, ...p]]; let acc = 0; const segs = [];
-        for (let i = 1; i < pts.length; i++) { const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push([acc + L, pts[i]]); acc += L; }
-        const dc = (() => { let best = 0, bd = 1e9; for (let d = 0; d <= acc + 30; d += .25) { const q = d <= acc ? polyAt(pts, d) : [pts[pts.length - 1][0] + (d - acc), pts[pts.length - 1][1]]; const dd = Math.hypot(q[0] - cpt[0], q[1] - cpt[1]); if (dd < bd) { bd = dd; best = d; } } return Math.max(.5, best); })();
-        for (const [d, q] of segs) if (d < dc) kf.push([.08 + .54 * d / dc, q[0], q[1]]);
-        kf.push([.62, ...cpt]);
-        if (k === 'comp') kf.push([1, finalX, clamp(cpt[1] * .85, -25, 25)]); else kf.push([.85, cpt[0] + 1.5, cpt[1]], [1, cpt[0] + 1.6, cpt[1]]);
-        tgtKf = kf; A.push({ o: 1, tgt: 1, kf });
-      } else {
-        const L = polyLen(pts), kf = [[0, ...p]]; let acc = 0;
-        for (let i = 1; i < pts.length; i++) { acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); kf.push([Math.min(.95, .08 + .7 * acc / Math.max(L, 12)), pts[i][0], pts[i][1]]); }
-        if (kf[kf.length - 1][0] < 1) kf.push([1, ...pts[pts.length - 1]]);
-        A.push({ o: 1, kf });
-      }
-    }
-    if (sack) ballKf = qbKf;
-    else {
-      ballKf = [[0, ...qb0], [.3, ...drop], [.5, ...drop], [.62, ...catchPt]];
-      if (k === 'comp') ballKf.push(...tgtKf.filter(f => f[0] > .62));
-      else if (k === 'inc') ballKf.push([.78, catchPt[0] + 2, catchPt[1] + 1.5]);
-    }
-    carKf = k === 'comp' ? tgtKf : k === 'sack' ? qbKf : null;
-  }
-  // defense
-  const L = lineup(fk, dk).def, qbAt = t => run ? at(A.find(a => !a.car && a.kf[0][1] === qb0[0] && a.kf[0][2] === qb0[1])?.kf || [[0, ...qb0]], t) : at(A.find(a => a.qb).kf, t);
-  const zones = has(dO, 'c2') ? [[17, -12], [17, 12], [6, -18], [6, 18], [8, -6], [8, 6]] : has(dO, 'c4') ? [[15, -19], [16, -7], [16, 7], [15, 19], [7, -10], [7, 10]] : has(dO, 'prevent') ? [[22, -14], [23, 0], [22, 14], [14, -18], [14, 18], [12, 0]] : [[16, -18], [18, 0], [16, 18], [8, -10], [8, 0], [8, 10]];
-  const rcvs = A.filter(a => a.o && a.kf[0][1] > -3 && Math.abs(a.kf[0][2]) > 4.5);
-  L.forEach(([id, p], i) => {
-    const kind = id.slice(0, 2), blitz = has(dO, 'blitz') && kind === 'LB' && (has(dO, 'c0') || i % 2 === 0), stop = has(dO, 'runstop') || has(dO, 'goal');
-    let kf;
-    if (kind === 'DL' || blitz) { const q = qbAt(.42); kf = [[0, ...p], [.42, q[0] + 1.2, q[1] + (p[1] - q[1]) * .25]]; }
-    else if (run || stop) kf = [[0, ...p], [.4, Math.max(1.2, p[0] - (kind === 'S' ? 4 : 2.5)), p[1] * .8]];
-    else if (has(dO, 'man') && rcvs.length && kind !== 'DL') { const r = rcvs.reduce((b, a) => Math.abs(a.kf[0][2] - p[1]) < Math.abs(b.kf[0][2] - p[1]) ? a : b, rcvs[0]); kf = [[0, ...p], ...[.2, .35, .5].map(t => { const q = at(r.kf, t); return [t, q[0] + 1, q[1] - Math.sign(q[1]) * .8]; })]; }
-    else { const z = zones.reduce((b, zz) => Math.hypot(zz[0] - p[0], zz[1] - p[1]) < Math.hypot(b[0] - p[0], b[1] - p[1]) ? zz : b, zones[0]); zones.splice(zones.indexOf(z), 1); zones.push([z[0] + 2, z[1] * .5]); kf = [[0, ...p], [.45, ...z]]; }
-    A.push({ o: 0, kf });
-  });
-  // pursuit & tackle
-  const defs = A.filter(a => !a.o);
-  if (carKf) {
-    const end = at(carKf, 1), startT = run ? .35 : (k === 'comp' ? .62 : .42);
-    const byD = defs.map(a => [a, Math.hypot(at(a.kf, startT)[0] - end[0], at(a.kf, startT)[1] - end[1])]).sort((a, b) => a[1] - b[1]);
-    byD.forEach(([a, dd], i) => { const s0 = at(a.kf, startT); const f = i === 0 ? 1 : i < 3 ? .8 : .55; a.kf = a.kf.filter(x => x[0] < startT).concat([[startT, ...s0], [1, lerp(s0[0], end[0] + (i === 0 ? .9 : 1.5 + i * .4), f), lerp(s0[1], end[1] + (i % 2 ? 1 : -1) * (i === 0 ? .2 : 1 + i * .3), f)]]); });
-  }
-  if ((k === 'int' || k === 'pick6') && catchPt) { const d0 = defs.reduce((b, a) => Math.hypot(at(a.kf, .55)[0] - catchPt[0], at(a.kf, .55)[1] - catchPt[1]) < Math.hypot(at(b.kf, .55)[0] - catchPt[0], at(b.kf, .55)[1] - catchPt[1]) ? a : b, defs[0]);
-    d0.kf = [[0, ...d0.kf[0].slice(1)], [.6, catchPt[0] + .6, catchPt[1]], [1, catchPt[0] - (k === 'pick6' ? 25 : 9), catchPt[1] * .7]]; d0.car = 1; ballKf.push([1, catchPt[0] - (k === 'pick6' ? 25 : 9), catchPt[1] * .7]); }
-  return { A, ballKf, offT, defT, run, k, catchPt };
-}
-function animatePlay(e, snap, done) {
-  const svg = $('#fsvg'); if (!svg) { done(); return; }
-  let sc; try { sc = buildScene(e, snap); } catch (err) { done(); return; }
-  const { A, ballKf, offT, defT } = sc;
-  let s = fieldBG(snap, offT, defT);
-  A.forEach((a, i) => { s += dot(a.kf[0][1], a.kf[0][2], a.o ? offT.color : '#f4f4f4', a.o ? '#fff' : '#111', 'pa' + i); });
-  s += `<ellipse id="bsh" cx="0" cy="0" rx=".5" ry=".3" fill="#0006"/><ellipse id="bl" cx="0" cy="0" rx=".55" ry=".85" fill="#7a3b12" stroke="#fff" stroke-width=".12"/><circle id="cring" r="1.7" fill="none" stroke="#facc15" stroke-width=".35" opacity="0"/>`;
-  svg.innerHTML = s;
-  const els = A.map((_, i) => document.getElementById('pa' + i)), bl = document.getElementById('bl'), bsh = document.getElementById('bsh'), ring = document.getElementById('cring');
-  const dur = sc.run ? 2100 : 2600, t0 = performance.now();
-  ANIM = { stop: false };
-  document.querySelectorAll('#game .pcard, #game .call, #game .qcall').forEach(b => b.disabled = true);
-  const frame = now => {
-    if (ANIM.stop) return;
-    const raw = Math.min(1.15, (now - t0) / dur), t = Math.min(1, raw);
-    A.forEach((a, i) => { const [x, y] = at(a.kf, t); els[i].setAttribute('cx', y); els[i].setAttribute('cy', -x); });
-    const [bx, by] = at(ballKf, raw); const flying = !sc.run && t > .5 && t < .62 && sc.catchPt;
-    const h = flying ? Math.sin((t - .5) / .12 * Math.PI) * 2.2 : 0;
-    bl.setAttribute('cx', by); bl.setAttribute('cy', -bx - h); bsh.setAttribute('cx', by); bsh.setAttribute('cy', -bx + .4);
-    const car = A.find(a => a.car && (a.o ? t >= .14 : t >= .6)) || A.find(a => a.tgt && t >= .62 && sc.k === 'comp');
-    if (car) { const [x, y] = at(car.kf, t); ring.setAttribute('cx', y); ring.setAttribute('cy', -x); ring.setAttribute('opacity', 1); }
-    const cx = car ? at(car.kf, t)[0] : bx, off = Math.max(0, cx - 18), offB = Math.min(0, cx + 6);
-    svg.setAttribute('viewBox', `-27 ${-(26 + off) - offB} 54 36`);
-    if (raw < 1.15) requestAnimationFrame(frame);
-    else { const r = $('#fres'); if (r) { r.textContent = e.txt; r.className = 'fres show ' + (e.sc ? 'sc' : ''); } setTimeout(() => { ANIM = null; done(); }, 1100); }
-  };
-  requestAnimationFrame(frame);
-}
 function userPlay(id) {
   const st = LIVE.st, us = userSide();
   if (st.over || ANIM) return;
@@ -5155,6 +5032,359 @@ function defBookPage(st, cat) {
   return `<div class="pbook"><div class="pbhd"><button class="btn sm ghost" data-a="pcback">◂ Calls</button><div class="grow"><div class="clabel" style="margin:0">${esc(C.n)} · ${dd}</div><div class="muted xs">${esc(O.name)} runs a ${esc(PLAYBOOKS[teamBook(O)].n)} offense · ${ds.length} calls</div></div><button class="btn sm" data-a="qdef" data-v="${cat}">⚡ DC call</button></div>
     <div class="pcards">${ds.map(card).join('')}</div>
     <div class="muted xs" style="margin-top:8px">Red ✕ = rushers · blue = deep zones · purple = underneath zones · dotted = man coverage · yellow ring = QB spy.</div></div>`;
+}
+
+/* ================= PLAY ANIMATION v2 — steering-based player movement =================
+   Coordinates in yards: x = downfield from the line of scrimmage, y = lateral (+ right).
+   Skill players' paths are pre-simulated (they run their assignments); linemen, blockers and the
+   defense are simulated together frame by frame, reacting to the ball. The engine's result
+   (catch spot, yards, tackle spot, sack, pick, fumble) is enforced exactly. */
+const AN_DT = 1 / 60;
+const AN_SPD = { QB: 7.0, RB: 8.6, FB: 7.3, WR: 9.0, TE: 7.9, OL: 5.4, DL: 6.6, LB: 7.7, CB: 9.0, S: 8.7 };
+const AN_ACC = { QB: 7.5, RB: 9.5, FB: 7.5, WR: 9.5, TE: 8, OL: 5.5, DL: 6.5, LB: 8.5, CB: 9.5, S: 9 };
+const AN_SETTLE = new Set(['curl', 'hitch', 'stick', 'comeback', 'spot', 'check']);
+const anV = (pos, p) => AN_SPD[pos] * (0.86 + ((p && p.ovr) || 70) / 500);
+const anY = y => clamp(y, -25.6, 25.6);
+const slotPos = s => s === 'QB' ? 'QB' : s === 'RB' ? 'RB' : s === 'FB' ? 'FB' : s === 'TE' ? 'TE' : 'WR';
+function steerV(a, tx, ty, want, dt) {
+  const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+  const wx = d > 1e-4 ? dx / d * want : 0, wy = d > 1e-4 ? dy / d * want : 0;
+  let ax = wx - a.vx, ay = wy - a.vy; const am = Math.hypot(ax, ay), lim = a.acc * dt;
+  if (am > lim) { ax *= lim / am; ay *= lim / am; }
+  a.vx += ax; a.vy += ay; a.x += a.vx * dt; a.y += a.vy * dt;
+}
+// waypoints -> speed factor at each cut (sharp breaks force a plant & deceleration)
+function anPlants(start, pts) {
+  return pts.map((p, i) => { const prev = i ? pts[i - 1] : start, next = pts[i + 1]; let c = 1;
+    if (next && p[2] !== 1) { const a1 = Math.atan2(p[1] - prev[1], p[0] - prev[0]), a2 = Math.atan2(next[1] - p[1], next[0] - p[0]); let th = Math.abs(a2 - a1) * 180 / Math.PI; if (th > 180) th = 360 - th; c = th < 22 ? 1 : clamp(1 - th / 150, .22, .9); }
+    return { x: p[0], y: p[1], c, stop: p[2] === 1, tk: p[2] === 't', m: p[3] || 1 }; });
+}
+// simulate one runner along waypoints from step n0; writes into out (Float32Array, 2 per step)
+function anPath(start, v0, pts, spd, acc, n0, steps, out) {
+  const W = anPlants(start, pts), a = { x: start[0], y: start[1], vx: v0[0], vy: v0[1], acc }, reach = []; let wi = 0;
+  out = out || new Float32Array(steps * 2);
+  for (let n = n0; n < steps; n++) {
+    if (wi < W.length) {
+      const w = W[wi], d = Math.hypot(w.x - a.x, w.y - a.y), s = spd * w.m;
+      const want = w.stop ? Math.min(s, Math.sqrt(2 * a.acc * .85 * d)) : Math.min(s, Math.sqrt((w.c * s) ** 2 + 2 * a.acc * d));
+      steerV(a, w.x, w.y, want, AN_DT);
+      const pv = wi ? W[wi - 1] : { x: start[0], y: start[1] }, sx = w.x - pv.x, sy = w.y - pv.y, sm = Math.hypot(sx, sy) || 1, past = !w.stop && ((a.x - w.x) * sx + (a.y - w.y) * sy) / sm > 0 && d < 3;
+      if (past || d < Math.max(.3, Math.hypot(a.vx, a.vy) * AN_DT * 1.6) || (w.stop && d < .06)) { reach[wi] = n; if (w.tk) a.acc *= 5; wi++; }
+    } else steerV(a, a.x, a.y, 0, AN_DT);
+    out[n * 2] = a.x; out[n * 2 + 1] = a.y;
+  }
+  for (let i = wi; i < W.length; i++) reach[i] = steps;
+  return { out, reach };
+}
+const preAt = (ag, n) => { n = clamp(n, 0, ag.steps - 1); return [ag.pre[n * 2], ag.pre[n * 2 + 1]]; };
+const preVel = (ag, n) => { const a = preAt(ag, n), b = preAt(ag, n - 1); return [(a[0] - b[0]) / AN_DT, (a[1] - b[1]) / AN_DT]; };
+function routePts(rt, start, sd, goal) {
+  const pts = ROUTES[rt](sd).map(([dx, dy]) => [Math.min(goal + 9, start[0] + dx), anY(start[1] + dy)]);
+  if (!AN_SETTLE.has(rt) && rt !== 'block') { const l = pts[pts.length - 1], p = pts.length > 1 ? pts[pts.length - 2] : start, dx = l[0] - p[0], dy = l[1] - p[1], m = Math.max(.01, Math.hypot(dx, dy));
+    pts.push([Math.min(goal + 9.5, l[0] + dx / m * 30), anY(l[1] + dy / m * 30)]); }
+  else pts[pts.length - 1][2] = 1;
+  return pts;
+}
+
+function anScene(e, snap) {
+  const an = e.an, st = LIVE.st, os = an.os, ds = other(os), O = st[os], DD = st[ds], offT = O.t, defT = DD.t;
+  const po = an.po ? PLAYS[an.po] : null, dO = an.do ? DEFS[an.do] : null, k = an.k, run = k === 'run' || k === 'fum';
+  const fk = an.f || (run ? 'single' : 'spread'), F = OFF_FORMS[fk] || OFF_FORMS.spread;
+  const dk = dO ? dO.f : (e.dc === 'run' ? '4-3' : e.dc === 'pass' ? 'Nickel' : '4-3'), DF = DEF_FORMS[dk] || DEF_FORMS['4-3'];
+  const goal = 100 - snap.ball, own = -snap.ball, yds = an.y ?? 0, td = !!e.sc && (k === 'run' || k === 'comp');
+  const finalX = td ? goal + 2.5 : clamp(yds, own + .5, goal - .3);
+  const STEPS = 60 * 14, tagD = t => has(dO, t);
+  const A = [], mk = (o, pos, p, x, y, extra) => { const a = { o, pos, p, x, y, vx: 0, vy: 0, max: anV(pos, p), acc: AN_ACC[pos], num: p ? jerseyNum(p) : '', steps: STEPS, rec: new Float32Array(STEPS * 2), ...extra }; A.push(a); return a; };
+  // ---- offense
+  const ols = (typeof depth === 'function' ? depth(offT, 'OL') : []).slice(0, 5);
+  OL_POS.forEach(([x, y], i) => mk(1, 'OL', ols[i], x, y, { role: 'ol', idx: i }));
+  const qb = mk(1, 'QB', O.dc.QB[0], F.qb[0], F.qb[1], { role: 'qb' });
+  const slots = {}; for (const [s, [x, y]] of Object.entries(F.s)) slots[s] = mk(1, slotPos(s), slotPlayer(O, s), x, y, { role: 'skill', slot: s });
+  // ---- defense
+  const dIdx = {}; for (const k2 of ['DL', 'LB', 'CB', 'S']) (DF[k2] || []).forEach(([x, y], i) => { const p = ((DD.dc || {})[k2] || [])[i]; mk(0, k2, p, x, y, { role: k2, i, n: (DF[k2] || []).length }); });
+  const defs = A.filter(a => !a.o);
+  const gun = F.qb[0] <= -3, side = R() < .5 ? 1 : -1;
+  // timeline markers
+  const M = { tPoss: 99, T_end: 99, tThrow: 99, tc: 99, car: null, catchPt: null, tackPt: null, td, k, run, finalX, goal, own };
+  const pre = (ag, pts, spd, n0 = 0, v0 = [0, 0], start) => { if (!ag.pre) ag.pre = new Float32Array(STEPS * 2).fill(NaN); if (n0 === 0) { ag.pre[0] = ag.x; ag.pre[1] = ag.y; } const s0 = start || (n0 ? preAt(ag, n0 - 1) : [ag.x, ag.y]); return anPath(s0, v0, pts, spd ?? ag.max, ag.acc, n0, STEPS, ag.pre); };
+  // ---------------- RUN ----------------
+  if (run) {
+    const slot = an.car || 'RB', car = slot === 'QB' ? qb : (slots[slot] || slots.RB || qb); M.car = car;
+    const start = [car.x, car.y], far = Math.abs(start[1] - F.qb[1]) > 5;
+    const path = (po && po.path) || (e.oc === 'or' ? 'outside' : 'inside');
+    const m = path === 'jet' ? (start[1] > 0 ? 1 : -1) : path === 'reverse' ? (start[1] < 0 ? 1 : -1) : side;
+    const mesh = car === qb ? [qb.x, qb.y] : [F.qb[0] - (gun ? .3 : 1.2), F.qb[1] + (far ? 0 : (Math.sign(start[1] - F.qb[1]) || -m) * .9)];
+    const rp = RUN_PATHS[path].map(([dx, dy]) => [mesh[0] + dx, anY(mesh[1] + dy * m)]);
+    let pts = car === qb ? [] : [[...mesh]];
+    if (finalX <= 1.2 && !td) { const hole = rp.find(p => p[0] >= -.2) || rp[0]; pts.push(...rp.filter(p => p[0] < hole[0]), [Math.max(finalX - .4, own + .5), hole[1], 't']); }
+    else { for (const p of rp) if (p[0] < finalX - 1) pts.push(p); const l = pts[pts.length - 1] || mesh;
+      if (finalX - l[0] > 4) { const mid = [l[0] + (finalX - l[0]) * .45, anY(l[1] + (R() < .5 ? -1 : 1) * (1.5 + R() * 4))]; pts.push(mid); pts.push([finalX - (td ? 0 : .5), anY(mid[1] + (R() - .5) * 6), td ? 1 : 't']); }
+      else pts.push([finalX - (td ? 0 : .5), anY(l[1] + (R() - .5) * 2), td ? 1 : 't']); }
+    const r = pre(car, pts, car.max);
+    M.tPoss = car === qb ? 0 : r.reach[0] / 60; M.T_end = r.reach[r.reach.length - 1] / 60;
+    if (car !== qb) { const fake = gun ? [[F.qb[0] - .5, F.qb[1] - m * 1.2, 1], [F.qb[0] - 2, anY(F.qb[1] - m * 7)]] : [[F.qb[0] - 1.4, F.qb[1] + (mesh[1] - F.qb[1]) * .6, 1], [F.qb[0] - 3, anY(F.qb[1] - m * 6), 1]];
+      const q = pre(qb, [fake[0]], qb.max * .5); pre(qb, fake.slice(1), qb.max * .75, Math.max(1, Math.round(M.tPoss * 60) + 4)); void q; }
+    for (const s of Object.values(slots)) if (s !== car) s.role = s.pos === 'WR' ? 'stalk' : 'lead';
+  }
+  // ---------------- PASS / SACK ----------------
+  else {
+    const boot = has(po, 'boot'), quick = e.oc === 'sp' || (po && po.b === 'sp');
+    const drop = boot ? [[-3.5, anY(F.qb[1] + side * 3.5)], [-5.5, anY(F.qb[1] + side * 8), 1]] : gun ? [[F.qb[0] - (quick ? 1 : 2), F.qb[1], 1]] : [[-3, 0, 0, .8], [quick ? -5 : -7, 0, 1]];
+    const qd = pre(qb, drop, qb.max * (boot ? .8 : .7)), setT = qd.reach[qd.reach.length - 1] / 60;
+    // routes
+    const target = k === 'sack' ? null : (an.slot && slots[an.slot]) || Object.values(slots).find(s => s.pos === 'WR') || null;
+    for (const s of Object.values(slots)) {
+      let rt = po && po.r ? po.r[s.slot] : null;
+      if (!rt) rt = s.slot === 'RB' || s.slot === 'FB' ? 'check' : s.slot === 'TE' ? 'flat' : e.oc === 'sp' ? pick(['slant', 'curl', 'stick']) : e.oc === 'mp' ? pick(['curl', 'out', 'dig']) : pick(['go', 'post', 'corner']);
+      if ((rt === 'block' || rt === 'check') && s !== target) { s.role = 'pro'; continue; }
+      let pts = routePts(rt, [s.x, s.y], s.y >= 0 ? 1 : -1, goal);
+      if (s === target) { const air = clamp(an.air ?? 8, own + 1, goal + 2), mx = Math.max(...pts.map(p => p[0]));
+        if (mx < air - .5) { const l = pts[pts.length - 1]; l[2] = 0; pts.push([air + 1.5, anY(l[1] + (l[1] >= 0 ? -2 : 2)), 1]); } }
+      s.rt = rt; pre(s, pts, s.max * (s.pos === 'TE' || s.pos === 'RB' ? .95 : 1));
+    }
+    if (k === 'sack') { M.T_end = Math.max(setT + .9, 2.3 + R() * .8); const nE = Math.round(M.T_end * 60);
+      pre(qb, [[finalX + .3, anY(qb.pre[Math.round(setT * 60) * 2 + 1] + (R() - .5) * 4), 1]], qb.max * .55, Math.max(1, nE - 50)); M.car = qb; M.tPoss = M.T_end - .6; M.tackPt = [finalX, preAt(qb, nE)[1]]; }
+    else {
+      const air = clamp(an.air ?? 8, own + 1, goal + 2), tMin = Math.max(quick ? .62 : .85, Math.min(setT, 1.4));
+      let nc = -1;
+      for (let n = Math.round(tMin * 60); n < STEPS - 60; n++) { const p = preAt(target, n); if (p[0] >= air - .3) { const q = preAt(qb, n - 30), fl = .3 + Math.hypot(p[0] - q[0], p[1] - q[1]) / 23; if (n / 60 - fl >= tMin) { nc = n; break; } } }
+      const lim = Math.max(air + 2.5, Math.min(finalX, air + 6));
+      if (nc < 0 || preAt(target, nc)[0] > lim) { const n2 = (() => { for (let n = 20; n < STEPS - 60; n++) if (preAt(target, n)[0] >= air - .3) return n; return -1; })(); if (n2 > 0) nc = n2; }
+      if (nc < 0) { nc = Math.round((tMin + 1.2) * 60); }
+      const cp = preAt(target, nc); M.tc = nc / 60;
+      const q0 = preAt(qb, nc - 30), flight = .3 + Math.hypot(cp[0] - q0[0], cp[1] - q0[1]) / 23; M.tThrow = Math.max(.42, M.tc - flight);
+      const qT = preAt(qb, Math.round(M.tThrow * 60)); M.throwPt = qT; M.target = target;
+      pre(qb, [[qT[0] + .7, qT[1], 1]], 2.5, Math.round(M.tThrow * 60) + 6);
+      if (k === 'inc') { M.catchPt = [cp[0] + 1.2 + R() * 1.5, anY(cp[1] + (R() - .5) * 2.5)]; M.T_end = M.tc + .5; }
+      else if (k === 'comp') { M.catchPt = cp; M.car = target; M.tPoss = M.tc;
+        const v0 = preVel(target, nc), pts = [];
+        if (finalX - cp[0] > 4) { const mid = [cp[0] + (finalX - cp[0]) * .4, anY(cp[1] + (Math.abs(cp[1]) > 14 ? -Math.sign(cp[1]) * 3 : (R() - .5) * 8))]; pts.push(mid, [finalX - (td ? 0 : .4), anY(mid[1] + (R() - .5) * 6), td ? 1 : 't']); }
+        else pts.push([Math.max(cp[0] + .2, finalX - .4), anY(cp[1] + v0[1] * .1), td ? 1 : 't']);
+        const r = pre(target, pts, target.max * .97, nc + 1, v0); M.T_end = r.reach[r.reach.length - 1] / 60; }
+      else { M.catchPt = cp; M.T_end = 99; } // int / pick6 handled in the joint sim
+    }
+  }
+  if (M.tackPt == null && M.car && !td && M.T_end < 99) M.tackPt = preAt(M.car, Math.round(M.T_end * 60));
+  // ---------------- defensive assignments ----------------
+  const rcv = Object.values(slots).filter(s => s.pre && s.role === 'skill');
+  const zones = tagD('c2') ? [[17, -12], [17, 12], [6, -17], [6, 17], [8, -5], [8, 5]] : tagD('c4') ? [[15, -19], [16, -7], [16, 7], [15, 19], [7, -10], [7, 10]] : tagD('prevent') ? [[22, -14], [23, 0], [22, 14], [14, -18], [14, 18], [12, 0]] : [[15, -18], [18, 0], [15, 18], [8, -11], [8, 0], [8, 11]];
+  const used = new Set();
+  for (const d of defs) {
+    const blitz = tagD('blitz') && ((d.pos === 'LB' && (tagD('c0') || (dO && dO.id === 'mike' ? d.i === Math.floor(d.n / 2) : d.i % 2 === 0))) || (d.pos === 'CB' && dO && dO.id === 'nickelfire' && d.i === 2) || (d.pos === 'S' && tagD('c0') && d.i === 0));
+    d.react = .12 + R() * .25 + (d.pos === 'S' ? .15 : 0);
+    if (d.pos === 'DL' || blitz) { d.job = 'rush'; continue; }
+    if (tagD('man') && rcv.length) { const free = rcv.filter(r => !used.has(r)); const pool = free.length ? free : rcv;
+      const r = pool.reduce((b, x) => Math.abs(x.y - d.y) + (d.pos === 'CB' && Math.abs(x.y) < 10 ? 6 : 0) < Math.abs(b.y - d.y) + (d.pos === 'CB' && Math.abs(b.y) < 10 ? 6 : 0) ? x : b, pool[0]);
+      if (!(tagD('c1') && d.pos === 'S' && d.i === 0)) { d.job = 'man'; d.man = r; used.add(r); continue; } }
+    const z = zones.reduce((b, zz) => Math.hypot(zz[0] - d.x, zz[1] - d.y) < Math.hypot(b[0] - d.x, b[1] - d.y) ? zz : b, zones[0]);
+    zones.splice(zones.indexOf(z), 1); zones.push([z[0] + 3, z[1] * .5]); d.job = 'zone'; d.spot = [Math.min(z[0], goal + 8), z[1]];
+  }
+  // sack rusher
+  if (k === 'sack') { const rs = defs.filter(d => d.job === 'rush'); M.rusher = rs.reduce((b, d) => Math.abs(d.y - qb.y) < Math.abs(b.y - qb.y) ? d : b, rs[0]); }
+  // blocking assignments
+  const rushers = defs.filter(d => d.job === 'rush' || run), olA = A.filter(a => a.role === 'ol');
+  const dl = defs.filter(d => d.pos === 'DL').sort((a, b) => a.y - b.y);
+  olA.forEach((o, i) => { const c = dl.slice().sort((a, b) => Math.abs(a.y - o.y) - Math.abs(b.y - o.y)); o.asg = c[0] && Math.abs(c[0].y - o.y) < 3.2 && !olA.some(x => x !== o && x.asg === c[0] && Math.abs(c[0].y - x.y) < Math.abs(c[0].y - o.y)) ? c[0] : null; });
+  for (const o of olA) if (!o.asg) { const free = (run ? defs.filter(d => d.pos === 'LB') : rushers).filter(d => !olA.some(x => x.asg === d)); o.asg = free.sort((a, b) => Math.abs(a.y - o.y) - Math.abs(b.y - o.y))[0] || null; if (o.asg && !run && Math.abs(o.asg.y - o.y) > 6) o.asg = null; }
+  for (const s of Object.values(slots)) if (['pro', 'lead', 'stalk'].includes(s.role)) {
+    const pool = s.role === 'pro' ? defs.filter(d => d.job === 'rush' && !A.some(x => x.asg === d)) : s.role === 'stalk' ? defs.filter(d => d.pos === 'CB' || d.pos === 'S') : defs.filter(d => d.pos === 'LB' || d.pos === 'S');
+    s.asg = pool.filter(d => !A.some(x => x !== s && x.asg === d)).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0] || null;
+  }
+  return { A, M, offT, defT, qb, defs, STEPS, snap };
+}
+
+// ---------------- joint simulation ----------------
+function anSimulate(S) {
+  const { A, M, qb, defs, STEPS } = S, pairs = [], run = M.run, k = M.k;
+  const carAt = t => M.car && M.car.pre ? preAt(M.car, Math.round(t * 60)) : [0, 0];
+  const pushRun = M.finalX > 1.5 ? 1 : -.45;
+  let decided = false, nEnd = STEPS;
+  const ball = new Float32Array(STEPS * 3);
+  M.downAt = {};
+  for (let n = 0; n < STEPS; n++) {
+    const t = n / 60;
+    // ---- precomputed movers
+    for (const a of A) if (a.pre && !(a.dynFrom <= n)) { const p = preAt(a, n); if (!isNaN(p[0])) { const v = n ? preVel(a, n) : [0, 0]; a.vx = isNaN(v[0]) ? 0 : v[0]; a.vy = isNaN(v[1]) ? 0 : v[1]; a.x = p[0]; a.y = p[1]; } }
+    // ---- decisions (who makes the tackle, who breaks on the ball)
+    if (!decided && M.car && !M.td && M.T_end < 99 && t >= (k === 'sack' ? M.T_end - 1.05 : k === 'comp' ? Math.max(.2, Math.min(M.tThrow + .05, M.T_end - .7)) : Math.max(.2, Math.min(M.tPoss + .05, M.T_end - .8)))) { decided = true;
+      if (k === 'sack') { M.tackler = M.rusher; }
+      else { const rem = Math.max(.15, M.T_end - t);
+        const sc = d => Math.hypot(d.x - M.tackPt[0], d.y - M.tackPt[1]) / (rem * d.max) + (d.eng ? .25 : 0);
+        const cand = defs.slice().sort((a, b) => sc(a) - sc(b)); M.tackler = cand[0]; M.tackler.burst = clamp(sc(cand[0]) * 1.08, 1.3, 1.75); M.assist = cand.slice(1, 1 + (M.finalX > 6 ? 2 : 1)); }
+      if (M.tackler) { M.tackler.goT = t; M.tackler.arrT = M.T_end; }
+      (M.assist || []).forEach((d, i) => { d.goT = t; d.arrT = M.T_end + .22 + i * .18; });
+    }
+    if ((k === 'int' || k === 'pick6' || k === 'inc') && !M.picker && t >= M.tThrow) {
+      const c = defs.slice().sort((a, b) => Math.hypot(a.x - M.catchPt[0], a.y - M.catchPt[1]) / a.max - Math.hypot(b.x - M.catchPt[0], b.y - M.catchPt[1]) / b.max);
+      const pk = c.find(d => d.pos !== 'DL') || c[0]; M.picker = pk; pk.goT = t; pk.arrT = M.tc - (k === 'inc' ? -.02 : .04);
+      const dx = M.catchPt[0] - pk.x, dy = M.catchPt[1] - pk.y, dd = Math.hypot(dx, dy), reach = Math.max(.5, pk.max * .82 * (M.tc - t) - .4);
+      if (k !== 'inc' && dd > reach) { const u = 1 - (reach - .3) / dd; M.catchPt = [lerp(M.catchPt[0], pk.x, u), lerp(M.catchPt[1], pk.y, u)]; }
+      pk.pickPt = k === 'inc' ? [lerp(M.catchPt[0], pk.x, Math.min(1, 1.1 / Math.max(.1, dd))), lerp(M.catchPt[1], pk.y, Math.min(1, 1.1 / Math.max(.1, dd)))] : M.catchPt;
+    }
+    if ((k === 'int' || k === 'pick6') && M.picker && n === Math.round(M.tc * 60) + 1) {   // the pick: precompute the return
+      const pk = M.picker; M.catchPt = [pk.x, pk.y]; const back = k === 'pick6' ? M.own - 3 : Math.max(M.own + 1, M.catchPt[0] - (S.ret ?? 8));
+      pk.pre = pk.pre || new Float32Array(STEPS * 2).fill(NaN);
+      const mid = [M.catchPt[0] + (back - M.catchPt[0]) * .45, anY(M.catchPt[1] * .6)];
+      const r = anPath([pk.x, pk.y], [pk.vx * .3, pk.vy * .3], [mid, [back + (k === 'pick6' ? 0 : .5), anY(mid[1] + (M.catchPt[1] > 0 ? -3 : 3)), k === 'pick6' ? 1 : 't']], pk.max, pk.acc, n, STEPS, pk.pre);
+      pk.dynFrom = Infinity; pk.job = 'carrier'; M.car = pk; M.tPoss = t; M.T_end = r.reach[1] / 60; M.td = k === 'pick6'; M.tackPt = M.td ? null : [back, pk.pre[r.reach[1] * 2 + 1]];
+      for (const a of A) if (a.o) { a.dynFrom = n; a.job = 'chase'; }
+      for (const d of defs) if (d !== pk) d.job = 'escort';
+      if (!M.td) { const c = A.filter(a => a.o).sort((a, b) => Math.hypot(a.x - M.tackPt[0], a.y - M.tackPt[1]) - Math.hypot(b.x - M.tackPt[0], b.y - M.tackPt[1])); M.tackler = c[0]; M.tackler.goT = t; M.tackler.arrT = M.T_end; }
+    }
+    // ---- dynamic brains
+    const over = t > M.T_end + .15;
+    for (const a of A) {
+      if (a.pre && !(a.dynFrom <= n)) continue;
+      if (a.eng) continue;
+      let tx = a.x, ty = a.y, want = 0;
+      const toward = (p, spd) => { tx = p[0]; ty = p[1]; want = spd; };
+      const pursue = (f = .93) => { const c = [M.car.x, M.car.y], d = Math.hypot(c[0] - a.x, c[1] - a.y), lead = Math.min(1.1, d / a.max), fut = carAt(Math.min(t + lead, M.T_end));
+        let s = a.max * f; if (!over && d < 1.9 && a !== M.tackler) s = Math.min(s, Math.hypot(M.car.vx, M.car.vy) * .95);
+        if (over) { const ang = (A.indexOf(a) * 2.4) % (2 * Math.PI), r = 1.6 + (A.indexOf(a) % 3) * .5; toward([c[0] + Math.cos(ang) * r, c[1] + Math.sin(ang) * r], a.max * .5); return; }
+        if (M.td && M.car.x > M.goal) s *= .35; const ix = A.indexOf(a), off = d > 3 ? ((ix % 5) - 2) * Math.min(2.2, d * .18) : 0, cvx = M.car.vx, cvy = M.car.vy, cm = Math.hypot(cvx, cvy) || 1; toward([fut[0] - cvy / cm * off * .3, fut[1] + cvx / cm * off], s); };
+      if (a.goT != null && t >= a.goT && a.arrT != null) {          // designated tackler / assist / ball-hawk
+        const tgt = a.pickPt || (M.tackPt ? [M.tackPt[0] + (a.x - M.tackPt[0] > 0 ? .7 : -.7) * (a === M.tackler ? 1 : 1.5), M.tackPt[1] + (a.y > M.tackPt[1] ? .6 : -.6)] : [M.car.x, M.car.y]);
+        const rem = a.arrT - t;
+        if (rem > .02) toward(tgt, clamp(Math.hypot(tgt[0] - a.x, tgt[1] - a.y) / rem + (a === M.tackler ? .6 : 0), 0, a.max * (a.burst || 1.3)));
+        else if (a.pickPt) { toward(a.pickPt, 0); }
+        else { toward([M.car.x + (a.x > M.car.x ? .6 : -.6), M.car.y], Math.hypot(M.car.x - a.x, M.car.y - a.y) > 1.1 ? a.max * .8 : 1.5); if (M.downAt[A.indexOf(a)] == null) M.downAt[A.indexOf(a)] = t; }
+      }
+      else if (a.o) {
+        if (a.job === 'chase') { if (M.car && t >= M.tPoss) pursue(.9); }
+        else if (a.role === 'ol' || a.role === 'pro' || a.role === 'lead' || a.role === 'stalk') {
+          const d = a.asg && !a.asg.shed ? a.asg : null;
+          if (over) want = 0;
+          else if (!d) { const spot = run ? [a.x + (t < 1 ? 1.5 : .5), a.y] : [Math.max(qb.x + 1.6, -2.2), a.y * .9 + qb.y * .1]; toward(spot, a.max * .5); }
+          else if (run) toward([d.x - .9, d.y + (d.y - a.y) * .1], a.max * (a.role === 'stalk' && Math.hypot(d.x - a.x, d.y - a.y) < 2 ? .4 : 1));
+          else { const qp = [qb.x, qb.y], dx = qp[0] - d.x, dy = qp[1] - d.y, m = Math.max(.01, Math.hypot(dx, dy)); toward([d.x + dx / m * 1.05, d.y + dy / m * 1.05], a.max); }
+          if (d && !a.eng && !d.eng && !d.shed && Math.hypot(d.x - a.x, d.y - a.y) < 1.15 && !over) {
+            const nx = (d.x - a.x), ny = (d.y - a.y), m = Math.max(.01, Math.hypot(nx, ny)); const pr = { o: a, d, nx: nx / m, ny: ny / m, t0: t }; pairs.push(pr); a.eng = pr; d.eng = pr; }
+        }
+      } else {
+        if (over && M.car) pursue();
+        else if (M.car && t >= M.tPoss + a.react && a.job !== 'escort') pursue(a === M.picker ? 1 : .93);
+        else if (a.job === 'escort') { if (M.car) toward([M.car.x - 1.5, M.car.y + (a.y > M.car.y ? 2 : -2)], a.max * .85); }
+        else if (!run && t >= M.tThrow + a.react && M.catchPt && Math.hypot(a.x - M.catchPt[0], a.y - M.catchPt[1]) < 16) {
+          const rem = Math.max(.05, M.tc + .25 - t); toward(M.catchPt, Math.min(a.max, Math.hypot(M.catchPt[0] - a.x, M.catchPt[1] - a.y) / rem + 1));
+        }
+        else if (run) {
+          const c = carAt(t + .6);
+          if (a.pos === 'DL') toward([Math.max(-1.5, c[0]), a.y * .7 + c[1] * .3], a.max * .8);
+          else if (t < .35) toward([a.x + .2, a.y], 1);
+          else if (a.pos === 'LB') toward([Math.max(1.3, c[0] + .5), c[1]], a.max * .9);
+          else toward([Math.max(3, c[0] + 3), a.y * .4 + c[1] * .6], a.max * .85);
+        }
+        else if (a.job === 'rush') { const q = [qb.x, qb.y], d = Math.hypot(q[0] - a.x, q[1] - a.y), lim = (k === 'sack' ? M.T_end + (a === M.rusher ? 0 : .2) : M.tThrow + .1) - t;
+          toward(q, Math.min(a.max, lim > 0 ? d / lim + .3 : a.max)); }
+        else if (a.job === 'man' && a.man) { const r = preAt(a.man, n + 12), inside = r[1] > 0 ? -1 : 1; toward([r[0] + 1, r[1] + inside * .6], a.max); }
+        else if (a.job === 'zone') { const sp = a.spot; let tgt = sp; const near = A.filter(x => x.o && x.pre && x.role === 'skill' && Math.hypot(x.x - sp[0], x.y - sp[1]) < 7);
+          if (near.length && t > .7) { const r = near[0]; tgt = [lerp(sp[0], r.x + 1, .55), lerp(sp[1], r.y, .55)]; }
+          toward(tgt, a.max * (t < .9 ? .72 : .9)); }
+      }
+      steerV(a, tx, ty, want, AN_DT);
+    }
+    // ---- engaged blocks
+    for (let i = pairs.length - 1; i >= 0; i--) { const P = pairs[i], o = P.o, d = P.d;
+      const shed = (d.goT != null && t >= d.goT && !d.pickPt) || over || d.shed || (d === M.rusher && M.T_end - t < Math.hypot(qb.x - d.x, qb.y - d.y) / d.max + .3) || (!run && t > M.tThrow + .35 + (d.react || 0)) || (run && t > M.T_end - .35 + (d.react || 0));
+      if (shed) { pairs.splice(i, 1); o.eng = null; d.eng = null; if (!over) { d.shed = true; d.vx *= .3; d.vy *= .3; } o.vx *= .3; o.vy *= .3; continue; }
+      const age = t - P.t0, cx = (o.x + d.x) / 2, cy = (o.y + d.y) / 2;
+      const pv = run ? [pushRun * Math.max(0, 1.1 - age * .5), 0] : [-.35 * Math.max(0, 1 - age * .25), (qb.y - cy) * .05];
+      const ncx = cx + pv[0] * AN_DT, ncy = cy + pv[1] * AN_DT;
+      P.nx = lerp(P.nx, run ? 1 : -Math.sign(d.x - o.x) * -1, .01); const m = Math.max(.01, Math.hypot(P.nx, P.ny)); P.nx /= m; P.ny /= m;
+      o.x = ncx - P.nx * .5; o.y = ncy - P.ny * .5; d.x = ncx + P.nx * .5; d.y = ncy + P.ny * .5; o.vx = d.vx = pv[0]; o.vy = d.vy = pv[1];
+    }
+    // ---- light separation between dynamic bodies
+    for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j];
+      if ((a.eng && a.eng === b.eng) || a === M.car || b === M.car || a === M.tackler || b === M.tackler) continue;
+      const aF = a.pre && !(a.dynFrom <= n), bF = b.pre && !(b.dynFrom <= n); if (aF && bF) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d > .95 || d < 1e-4) continue;
+      const push = (.95 - d) * .18, ux = dx / d, uy = dy / d;
+      if (!aF) { a.x -= ux * push; a.y -= uy * push; } if (!bF) { b.x += ux * push; b.y += uy * push; } }
+    // ---- record
+    for (const a of A) { a.rec[n * 2] = a.x; a.rec[n * 2 + 1] = a.y; }
+    // ---- ball
+    let bx, by, bh = 0;
+    const hold = (a, h = .5) => { const sp = Math.hypot(a.vx, a.vy), fx = sp > .5 ? a.vx / sp : (a.o ? 1 : -1), fy = sp > .5 ? a.vy / sp : 0; return [a.x + fx * .45, a.y + fy * .45 + .2, h]; };
+    const snapT = qb.x < -3 ? .32 : .1;
+    if (t < snapT) { const u = t / snapT; bx = lerp(-.6, qb.x, u); by = lerp(0, qb.y, u); bh = qb.x < -3 ? Math.sin(u * Math.PI) * .7 + .3 : .4; }
+    else if (run && M.car !== qb && t < M.tPoss) [bx, by, bh] = hold(qb);
+    else if (run && M.car !== qb && t < M.tPoss + .12) { const u = (t - M.tPoss) / .12, a = hold(qb), b = hold(M.car); bx = lerp(a[0], b[0], u); by = lerp(a[1], b[1], u); bh = .5; }
+    else if (!run && t < M.tThrow) [bx, by, bh] = hold(qb, .7);
+    else if (!run && k !== 'sack' && t < M.tc) { const u = (t - M.tThrow) / Math.max(.05, M.tc - M.tThrow), fl = M.tc - M.tThrow; bx = lerp(M.throwPt[0], M.catchPt[0], u); by = lerp(M.throwPt[1], M.catchPt[1], u); bh = .8 + 4 * (.6 + fl * 2.1) * u * (1 - u); }
+    else if (k === 'inc') { const u = clamp((t - M.tc) / .55, 0, 1); bx = M.catchPt[0] + 2.2 * u; by = M.catchPt[1] + (M.catchPt[1] > 0 ? 1 : -1) * 1.2 * u; bh = Math.abs(Math.sin(u * Math.PI * 1.6)) * .7 * (1 - u); }
+    else if (M.car) { if (k === 'fum' && t > M.T_end) { const u = clamp((t - M.T_end) / .7, 0, 1), c = M.fumPt || (M.fumPt = [M.car.x + 1.5, M.car.y + (R() < .5 ? -2.5 : 2.5)]); bx = lerp(M.car.x, c[0], u); by = lerp(M.car.y, c[1], u); bh = Math.abs(Math.sin(u * Math.PI * 2)) * .6 * (1 - u); }
+      else [bx, by, bh] = hold(M.car, .45); }
+    else [bx, by, bh] = hold(qb);
+    ball[n * 3] = bx; ball[n * 3 + 1] = by; ball[n * 3 + 2] = bh;
+    if (n > 30 && t > Math.max(M.T_end, k === 'inc' ? M.tc + .55 : 0) + 1.05) { nEnd = n + 1; break; }
+  }
+  if (k === 'fum' && M.assist && M.assist[0]) M.downAt[A.indexOf(M.assist[0])] = M.T_end + .7;
+  if (M.car) { const ci = A.indexOf(M.car); if (!M.td && M.T_end < 99) M.downAt[ci] = M.T_end; }
+  return { ball, nEnd };
+}
+
+// ---------------- rendering & playback ----------------
+function animatePlay(e, snap, done) {
+  const svg = $('#fsvg'); if (!svg) { done(); return; }
+  let S, R0;
+  try { S = anScene(e, snap); const st = LIVE.st; if ((e.an.k === 'int') && st.poss !== e.an.os) S.ret = clamp(st.ball - (100 - (snap.ball + (e.an.air || 8))), 0, 40); R0 = anSimulate(S); }
+  catch (err) { console.error(err); done(); return; }
+  const { A, M, offT, defT } = S, { ball, nEnd } = R0;
+  let s = fieldBG(snap, offT, defT);
+  s += `<polyline id="atrail" points="" fill="none" stroke="${offT.color}" stroke-width=".55" stroke-linecap="round" opacity=".45"/><polyline id="athrow" points="" fill="none" stroke="#fff" stroke-width=".18" stroke-dasharray=".6 .5" opacity=".6"/>`;
+  A.forEach((a, i) => {
+    const fill = a.o ? offT.color : '#f4f4f4', txt = a.o ? offT.fg : '#111', rim = a.o ? '#fff' : (defT.color || '#111');
+    s += `<g id="ag${i}"><ellipse class="ash" cx=".25" cy=".35" rx="1.1" ry="1.1" fill="#0004"/><g class="arot"><circle r="1.08" fill="${fill}" stroke="${rim}" stroke-width=".32"/><path d="M-.55 -1.0 L0 -1.55 L.55 -1.0 Z" fill="${rim}"/></g><text y=".42" text-anchor="middle" font-size="1.12" font-weight="800" fill="${txt}" font-family="Arial">${a.num}</text></g>`;
+  });
+  s += `<ellipse id="bsh" rx=".45" ry=".28" fill="#0007"/><g id="bg"><ellipse id="bl" rx=".42" ry=".7" fill="#7a3b12" stroke="#fff" stroke-width=".1"/><line x1="0" y1="-.35" x2="0" y2=".35" stroke="#fff" stroke-width=".08"/></g><circle id="cring" r="1.75" fill="none" stroke="#facc15" stroke-width=".3" opacity="0"/>`;
+  svg.innerHTML = s;
+  const els = A.map((_, i) => document.getElementById('ag' + i)), rots = els.map(g => g.querySelector('.arot')), bl = document.getElementById('bg'), bsh = document.getElementById('bsh'), ring = document.getElementById('cring'), trail = document.getElementById('atrail'), thr = document.getElementById('athrow');
+  const head = A.map(a => a.o ? 0 : 180);
+  const simDur = nEnd / 60, rate = simDur > 6.4 ? simDur / 4.8 : 1.35, hold0 = 420;
+  let cam = -10, last = performance.now(); const t0 = last;
+  ANIM = { stop: false };
+  document.querySelectorAll('#game .pcard, #game .call, #game .qcall').forEach(b => b.disabled = true);
+  const posAt = (arr, stride, ft) => { const f = clamp(ft, 0, nEnd - 1), i = Math.floor(f), j = Math.min(nEnd - 1, i + 1), u = f - i; return [lerp(arr[i * stride], arr[j * stride], u), lerp(arr[i * stride + 1], arr[j * stride + 1], u), stride === 3 ? lerp(arr[i * stride + 2], arr[j * stride + 2], u) : 0]; };
+  const frame = now => {
+    if (ANIM.stop) return;
+    const dtR = Math.min(.05, (now - last) / 1000); last = now;
+    const el = now - t0, simT = Math.max(0, (el - hold0) / 1000 * rate), f = simT * 60, endF = f >= nEnd - 1;
+    A.forEach((a, i) => {
+      const [x, y] = posAt(a.rec, 2, f), [x2, y2] = posAt(a.rec, 2, f - 4), vx = x - x2, vy = y - y2;
+      if (Math.hypot(vx, vy) > .05) { const h = Math.atan2(vy, vx) * 180 / Math.PI; let d = (h - head[i] + 540) % 360 - 180; head[i] += d * Math.min(1, dtR * 10); }
+      const dn = M.downAt[i] != null && simT > M.downAt[i] + .05;
+      els[i].setAttribute('transform', `translate(${y} ${-x})`);
+      rots[i].setAttribute('transform', `rotate(${head[i]})${dn ? ' scale(1 .62)' : ''}`);
+    });
+    const [bx, by, bh] = posAt(ball, 3, f);
+    const ang = M.tThrow < 99 && simT > M.tThrow && simT < M.tc ? Math.atan2(M.catchPt[1] - M.throwPt[1], M.catchPt[0] - M.throwPt[0]) * 180 / Math.PI : 0;
+    bl.setAttribute('transform', `translate(${by} ${-bx - bh * .9}) rotate(${ang}) scale(${1 + bh * .12})`); bsh.setAttribute('cx', by); bsh.setAttribute('cy', -bx + .3);
+    if (M.throwPt && simT > M.tThrow) thr.setAttribute('points', `${M.throwPt[1]},${-M.throwPt[0]} ${by},${-bx}`);
+    if (M.car && simT >= M.tPoss) { const ci = A.indexOf(M.car), [cx, cy] = posAt(M.car.rec, 2, f); ring.setAttribute('transform', `translate(${cy} ${-cx})`); ring.setAttribute('opacity', 1);
+      const pts = []; for (let g = Math.max(Math.round(M.tPoss * 60), Math.floor(f) - 70); g <= f; g += 5) { const p = posAt(M.car.rec, 2, g); pts.push(`${p[1].toFixed(2)},${(-p[0]).toFixed(2)}`); } trail.setAttribute('points', pts.join(' ')); void ci; }
+    const focus = M.car && simT >= M.tPoss ? posAt(M.car.rec, 2, f)[0] : bx, want = focus > 12 ? focus - 22 : focus < -6 ? focus - 10 : -10;
+    cam += (want - cam) * Math.min(1, dtR * 3.2);
+    svg.setAttribute('viewBox', `-27 ${-(cam + 36)} 54 36`);
+    if (!endF) requestAnimationFrame(frame);
+    else { const r = $('#fres'); if (r) { r.textContent = e.txt; r.className = 'fres show ' + (e.sc ? 'sc' : ''); } setTimeout(() => { ANIM = null; done(); }, 1100); }
+  };
+  requestAnimationFrame(frame);
+}
+
+// pre-snap lineup in the same style as the play animation
+function anDot(x, y, fill, rim, txt, num, head) { return `<g transform="translate(${y} ${-x})"><ellipse cx=".25" cy=".35" rx="1.1" ry="1.1" fill="#0004"/><g transform="rotate(${head})"><circle r="1.08" fill="${fill}" stroke="${rim}" stroke-width=".32"/><path d="M-.55 -1.0 L0 -1.55 L.55 -1.0 Z" fill="${rim}"/></g><text y=".42" text-anchor="middle" font-size="1.12" font-weight="800" fill="${txt}" font-family="Arial">${num}</text></g>`; }
+function drawIdle() {
+  const svg = $('#fsvg'); if (!svg || !LIVE || LIVE.st.over) { if (svg) svg.innerHTML = `<rect x="-40" y="-60" width="80" height="120" fill="#1f6b3a"/>`; return; }
+  const st = LIVE.st, us = userSide(), os = st.poss, O = st[os], D = st[other(os)], offT = O.t, defT = D.t, snap = { ball: st.ball, togo: st.togo };
+  const fk = os === us ? UI.gform : PLAYBOOKS[teamBook(offT)].f[0], F = OFF_FORMS[fk] || OFF_FORMS.spread;
+  const dk = os === us ? '4-3' : (UI.sugg && DEFS[UI.sugg] ? DEFS[UI.sugg].f : '4-3'), DF = DEF_FORMS[dk] || DEF_FORMS['4-3'];
+  let s = fieldBG(snap, offT, defT); const ols = (typeof depth === 'function' ? depth(offT, 'OL') : []).slice(0, 5);
+  const od = (x, y, p) => anDot(x, y, offT.color, '#fff', offT.fg, p ? jerseyNum(p) : '', 0), dd = (x, y, p) => anDot(x, y, '#f4f4f4', defT.color || '#111', '#111', p ? jerseyNum(p) : '', 180);
+  OL_POS.forEach(([x, y], i) => s += od(x, y, ols[i])); s += od(F.qb[0], F.qb[1], O.dc.QB[0]);
+  for (const [sl, [x, y]] of Object.entries(F.s)) s += od(x, y, slotPlayer(O, sl));
+  for (const k of ['DL', 'LB', 'CB', 'S']) (DF[k] || []).forEach(([x, y], i) => s += dd(x, y, ((D.dc || {})[k] || [])[i]));
+  s += `<ellipse cx="0" cy=".2" rx=".42" ry=".7" fill="#7a3b12" stroke="#fff" stroke-width=".1"/>`;
+  svg.setAttribute('viewBox', '-27 -26 54 36'); svg.innerHTML = s;
 }
 
 </script>
