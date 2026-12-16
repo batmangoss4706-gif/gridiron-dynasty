@@ -144,6 +144,13 @@ h3{margin:0 0 10px;font-size:16px}
 .pbsec{margin-bottom:10px}.pbsh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 5px}.pbsh b{font-size:13px}
 .pbrow{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}.pbrow::-webkit-scrollbar{display:none}.pbrow .pcard{flex:0 0 46%;scroll-snap-align:start}
 .pcf{font-size:10.5px;color:var(--team);font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-top:1px}
+.lslist{margin:8px 0}.lsrow{display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line)}.lsrow.ed{flex-wrap:wrap}.lsrow .inp.sm{flex:1 1 140px;min-width:0;padding:7px 9px;font-size:14px}
+.lsq{display:flex;align-items:center;gap:4px}.lsq b{min-width:16px;text-align:center}
+.lsteams{display:flex;flex-wrap:wrap;gap:5px;padding:8px 2px 10px}.lsteams.ed{display:block}.lst{display:inline-flex;align-items:center;gap:5px;font-size:12px;background:var(--card2);border-radius:99px;padding:3px 9px}.lst.cus{outline:1px solid var(--good)}.lst i,.lstm i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.lstm{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px}.lstm select{max-width:46%;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:4px}
+.ctform{display:grid;gap:8px;margin-top:8px}.ctform select.inp{flex:1}.inpc{width:52px;height:40px;border:1px solid var(--line);border-radius:10px;background:none;padding:2px}
+.lsopt{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:3px;cursor:pointer}.lsopt span{font-size:13px;color:var(--mut)}.lsopt.on{border-color:var(--team);box-shadow:0 0 0 1px var(--team) inset;background:#2f7de114}
+.lsinfo{display:flex;flex-direction:column;gap:1px;padding:6px 0;border-bottom:1px solid var(--line)}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -196,7 +203,7 @@ const POS_ORDER = ['QB','RB','WR','TE','OL','DL','LB','CB','S','K','P'];
 const POS_COUNT = { QB:3, RB:3, WR:5, TE:2, OL:8, DL:6, LB:5, CB:4, S:3, K:1, P:1 };
 const ROSTER_MAX = 47;
 const REG_WEEKS = 14;
-const WEEK_NAMES = i => i < REG_WEEKS ? 'Week ' + (i + 1) : ['Championship Week','Playoff First Round & Bowls','Playoff Second Round','Playoff Quarterfinals','Playoff Semifinals','National Championship'][i - REG_WEEKS];
+const WEEK_NAMES = i => i < REG_WEEKS ? 'Week ' + (i + 1) : i === REG_WEEKS ? 'Championship Week' : typeof poWeekLabel === 'function' && G ? poWeekLabel(i) : ['Championship Week','Playoff First Round & Bowls','Playoff Second Round','Playoff Quarterfinals','Playoff Semifinals','National Championship'][i - REG_WEEKS];
 
 let G = null;
 const other = s => s === 'h' ? 'a' : 'h';
@@ -262,17 +269,20 @@ const START_N = { QB:1, RB:1, WR:3, TE:1, OL:5, DL:4, LB:3, CB:2, S:2, K:1, P:1 
 const PLAY_N = { QB:1, RB:2, WR:3, TE:1, OL:5, DL:4, LB:3, CB:3, S:2, K:1, P:1 };
 const staying = p => !p.draft && !(p.yr >= 4 && !p.rsNow);
 
-function newLeague() {
-  G = { v:2, pid:1, gid:1, year:2027, week:0, phase:'setup', teams:[], weeks:[], rank:[], user:null, coach:null, po:null, champ:null, recruits:[], rw:0, rp:0, expW:0, recap:null };
-  CONF_DATA.forEach((cf, c) => cf.t.split(',').forEach(s => {
-    const [name, mascot, abbr, color, pr, key] = s.split('|');
-    const prestige = +pr, id = G.teams.length, L = hexLum(color);
+function newLeague(cfg) {
+  cfg = JSON.parse(JSON.stringify(cfg || (G && G.cfg) || defaultCfg()));
+  const LG = leagueFor(cfg); applyConfs(LG.confs);
+  G = { v:2, pid:1, gid:1, year:2027, week:0, phase:'setup', teams:[], weeks:[], rank:[], user:null, coach:null, po:null, champ:null, recruits:[], rw:0, rp:0, expW:0, recap:null, cfg, confs: LG.confs, pmode: cfg.pmode === 'easy' ? 'easy' : 'pro' };
+  LG.teams.forEach(td => {
+    const { name, mascot, abbr, color, key } = td, c = td.c;
+    const prestige = +td.pr, id = G.teams.length, L = hexLum(color);
     const t = { id, key, name, mascot, abbr, conf:c, prestige, color, fg: L > .4 ? '#111' : '#fff', ui: L > .4 ? mixHex(color, '#000000', .45) : L < .02 ? mixHex(color, '#ffffff', .3) : color,
       roster:[], w:0, l:0, cw:0, cl:0, pf:0, pa:0, rk:99, hc: Object.assign(mkCoach(prestige), { yrs: ri(1, 10) }), ad: mkAD(), p0: prestige, os: pick(['bal','bal','pass','run']), ds: pick(['bal','bal','agg','cons']), signed:[], open:0 };
     for (const pos of POS_ORDER) for (let k = 0; k < POS_COUNT[pos]; k++) t.roster.push(mkPlayer(pos, ri(1, 4), prestige));
     for (let k = 0; k < 4; k++) t.roster.push(mkPlayer(pick(['WR','OL','DL','LB','CB','RB']), ri(1, 4), prestige));
+    if (td.custom) t.custom = 1;
     G.teams.push(t);
-  }));
+  });
   for (const t of G.teams) setBudget(t);
   rebrandAll();
   initPlaybooks();
@@ -315,7 +325,7 @@ function newGameState(ht, at, g) {
   st.recvFirst = R() < .5 ? 'h' : 'a';
   kickoff(st, st.recvFirst);
   for (const x of st.tags) st.log.push({ note:true, txt: '🔥 ' + x.txt });
-  if (g && g.k !== 'bowl' && !(g.k === 'po' && G.week >= RW + 3)) { const am = almaMater(ht); st.log.push({ note:true, txt: `🎶 The ${ht.name} crowd sings: “${am[0]}, ${am[1]}”` }); }
+  if (g && g.k !== 'bowl' && !(g.k === 'po' && poNeutral())) { const am = almaMater(ht); st.log.push({ note:true, txt: `🎶 The ${ht.name} crowd sings: “${am[0]}, ${am[1]}”` }); }
   if (ctx) st.log.push({ note:true, txt: 'Line: ' + lineText(g, ctx) + ' · ' + st.h.t.abbr + ' win chance ' + Math.round(ctx.wpH * 100) + '%' });
   if (st.wx) st.log.push({ note:true, txt: (st.wx === 'Snow' ? '❄️ ' : st.wx === 'Wind' ? '💨 ' : '🌧️ ') + st.wx + ' in the forecast — expect a grind.' });
   st.log.push({ note:true, txt: st[st.recvFirst].t.abbr + ' receives the opening kickoff.' });
@@ -409,7 +419,7 @@ function play(st, oc, dc) {
       changePoss(st, ds, 100 - spot);
     } else {
       add(st, c, 'ra'); add(st, c, 'ry', y);
-      e.txt = `${sn(c)} ${PO ? 'on the ' + PO.n.toLowerCase() : oc === 'ir' ? 'up the middle' : 'around the edge'} for ${yt(y)}.`;
+      e.txt = `${sn(c)} ${PO ? 'on the ' + PO.n.replace(/\b(?![A-Z]{2,}\b)\w+/g, w => w.toLowerCase()) : oc === 'ir' ? 'up the middle' : 'around the edge'} for ${yt(y)}.`;
       const res = gain(st, y); if (res === 'td') add(st, c, 'rtd'); else add(st, pickDef(D, TK_RUN), 'tk'); if (y >= 20) e.big = true;
       afterGain(st, res, e);
     }
@@ -429,7 +439,7 @@ function play(st, oc, dc) {
       afterGain(st, gain(st, y), e);
     } else {
       add(st, qb, 'pa');
-      const [tg, slot] = pickTargetP(O, PO), air = M.hail ? Math.round(gauss(44, 5)) : Math.max(1, Math.round(gauss(B.m, B.sd)));
+      const [tg, slot] = pickTargetP(O, PO); e.an.rt = PO && PO.r ? PO.r[slot] : null; const air = M.hail ? Math.round(gauss(44, 5)) : Math.max(1, Math.round(gauss(B.m, B.sd)));
       e.an.slot = slot; e.an.air = Math.min(air, 100 - st.ball);
       if (R() < ip) {
         add(st, qb, 'int'); st.to[os]++; time = ri(8, 15); e.big = true; const ib = pickDef(D, INT_W); add(st, ib, 'di');
@@ -470,7 +480,7 @@ function play(st, oc, dc) {
     afterGain(st, gain(st, -1), e);
   }
   if (oc !== 'punt' && oc !== 'fg' && oc !== 'kneel') time = Math.round(time * (TEMPO_T[gpOf(O.t).tempo] || 1));
-  trackYards(st, os, e.an.k, e.an.y); time = clockAdjust(st, os, e.an.k, time, oc);
+  trackYards(st, os, e.an.k, e.an.y); time = clockAdjust(st, os, e.an.k, time, oc, e);
   st.log.push(e);
   if (!st.ot && !st.over) { st.clock -= time; if (st.clock <= 0) { st.clock = 0; endQuarter(st); } }
   if (st.plays > 400 && !st.over) { if (st.h.sc === st.a.sc) st.h.sc += 3; st.over = true; }
@@ -679,10 +689,10 @@ function finishWeek() {
   computeRankings();
   if (G.week === RW) makeCCG();
   else if (G.week === RW + 1) { makePlayoff(); trophyVote(); }
-  else if (G.week === RW + 2) makeR2();
-  else if (G.week === RW + 3) makeQF();
-  else if (G.week === RW + 4) makeSF();
-  else if (G.week === RW + 5) makeFinal();
+  else if (G.week >= RW + 2 && G.week <= RW + 5) {
+    if (G.po && !G.po.slots) ({ [RW + 2]: makeR2, [RW + 3]: makeQF, [RW + 4]: makeSF, [RW + 5]: makeFinal })[G.week]();   // saves from before custom playoffs
+    else G.weeks[G.week] = poRoundAt(G.week) >= 1 ? poAdvance() : [];
+  }
   else if (G.week === RW + 6) { G.champ = winner(G.weeks[RW + 5][0]); computeRankings(); endSeason(); }
   if (G.phase === 'season') weeklyDrama();
   if (G.coach && G.phase === 'season' && G.week >= 1) ccEpisode('week');
@@ -690,23 +700,20 @@ function finishWeek() {
 }
 const confOrder = c => G.teams.filter(t => t.conf === c).sort((a, b) => (b.cw - a.cw) || (a.cl - b.cl) || (b.w - a.w) || (a.rk - b.rk));
 function makeCCG() {
-  const gs = [];
-  CONF_DATA.forEach((cf, c) => { if (!cf.g6) return; const ts = confOrder(c); gs.push(mkG(ts[0].id, ts[1].id, 'ccg', cf.n + ' Championship')); });
+  const gs = [], mode = lgCfg().ccg || 'rules';
+  CONF_DATA.forEach((cf, c) => { if (mode === 'none' || cf.ind || (mode === 'rules' && !cf.g6)) return; const ts = confOrder(c); if (ts.length < 4) return; const g = mkG(ts[0].id, ts[1].id, 'ccg', cf.n + ' Championship'); g.cf = c; gs.push(g); });
   G.weeks[RW] = gs;
 }
 function makePlayoff() {
-  const champs = [];
-  CONF_DATA.forEach((cf, c) => { if (cf.p4) champs.push(confOrder(c)[0].id); });
-  const p4 = champs.slice();
-  for (const g of G.weeks[RW]) champs.push(winner(g));
-  const g6 = G.rank.find(id => CONF_DATA[G.teams[id].conf].g6);
-  const auto = [...p4, g6];
-  const field = new Set(auto);
-  for (const id of G.rank) { if (field.size >= 24) break; field.add(id); }
-  const seeds = [...field].sort((a, b) => G.teams[a].rk - G.teams[b].rk);
-  G.po = { seeds, champs, auto };
-  const gs = [[8,23],[15,16],[12,19],[11,20],[9,22],[14,17],[13,18],[10,21]].map(([x, y]) => mkG(seeds[x], seeds[y], 'po', 'Playoff First Round'));
-  gs.forEach(g => setGameEnv(g, 13));
+  const C = poCfg(), champs = [], auto = [];
+  CONF_DATA.forEach((cf, c) => { if (cf.ind || !G.teams.some(t => t.conf === c)) return; const id = confChamp(c); if (id == null) return; champs.push(id); if (C.auto === 'champs' || (C.auto === 'p4g6' && cf.p4)) auto.push(id); });
+  if (C.auto === 'p4g6') { const g6 = G.rank.find(id => CONF_DATA[G.teams[id].conf].g6); if (g6 != null && !auto.includes(g6)) auto.push(g6); }
+  auto.sort((a, b) => G.teams[a].rk - G.teams[b].rk);
+  const field = new Set(auto.slice(0, C.n));
+  for (const id of G.rank) { if (field.size >= C.n) break; field.add(id); }
+  const seeds = [...field].sort((a, b) => G.teams[a].rk - G.teams[b].rk), Rn = poRoundsFor(seeds.length), P = 2 ** Rn;
+  G.po = { seeds, champs, auto, N: seeds.length, P, R: Rn, slots: bracketOrder(P).map(s => s <= seeds.length ? seeds[s - 1] : null), round: 0 };
+  const gs = poRoundAt(RW + 1) >= 1 ? poAdvance() : [];
   const elig = G.rank.filter(id => !field.has(id) && G.teams[id].w >= 6).slice(0, 72);
   const bn = shuffle(BOWLS_NEW.slice());
   for (let i = 0; i + 1 < elig.length && i / 2 < bn.length; i += 2) { const [x, y] = R() < .5 ? [elig[i], elig[i + 1]] : [elig[i + 1], elig[i]]; gs.push(mkG(x, y, 'bowl', bn[i / 2])); }
@@ -1011,6 +1018,100 @@ function legacy() {
   return { score, tier, pct, schools, best, seasons: C.hist.length };
 }
 function retireCoach() { G.legacy = legacy(); G.phase = 'retired'; }
+
+/* ================= LEAGUE SETTINGS: conference alignments (current / throwback / custom), custom teams, playoff format ================= */
+// snapshot of the shipped 2027 alignment (team rows keep their internal key so rivalries etc. still work)
+const BASE_TEAMS = [], BASE_META = CONF_DATA.map((cf, c) => { cf.t.split(',').forEach(s => { const [name, mascot, abbr, color, pr, key] = s.split('|'); BASE_TEAMS.push({ name, mascot, abbr, color, pr: +pr, key, c }); }); return { n: cf.n, q: cf.q, p4: !!cf.p4, g6: !!cf.g6, ind: !!cf.ind }; });
+const BASE_KEYS = BASE_TEAMS.map(t => t.key);
+// throwback eras, using each program's internal key. Programs that weren't big-time yet land in "Rising" leagues.
+const RISING_WEST = new Set(['TXST', 'UTSA', 'USA', 'SHSU', 'NDSU', 'MOST', 'SAC', 'BSU', 'UNT', 'NMSU', 'LT', 'ULL', 'ULM', 'ARST', 'TROY', 'USM', 'UCF', 'FIU', 'FAU', 'NIU', 'HAW', 'NEV', 'SJSU', 'UNLV', 'USU', 'UTEP']);
+const THROWBACKS = {
+  t2010: { n: '2010 Classic', d: 'The last year before the big realignment shake-up: 12-team Southern Premier, the old Big Plains with its northern schools, the Pacific Ten and the Grand East as a power league.', confs: [
+    ['Southern Premier', 'p', 8, 'ALA ARK AUB FLA UGA UK LSU MISS MSST SC TENN VAN'],
+    ['Big North', 'p', 8, 'ILL IU IOWA MICH MSU MINN NW OSU PSU PUR WIS'],
+    ['Big Plains', 'p', 8, 'BAY COLO ISU KU KSU MIZ NEB OU OKST TEX TAMU TTU'],
+    ['Pacific Ten', 'p', 9, 'ARIZ ASU CAL ORE ORST STAN UCLA USC WASH WSU'],
+    ['Atlantic Seaboard', 'p', 8, 'BC CLEM DUKE FSU GT MD MIA UNC NCST UVA VT WAKE'],
+    ['Grand East', 'p', 7, 'CIN CONN LOU PITT RUTG SYR USF WVU'],
+    ['Desert Peaks', 'g', 8, 'AF BYU CSU UNM SDSU TCU UNLV UTAH WYO'],
+    ['Western Range', 'g', 7, 'BSU FRES HAW LT NEV NMSU SJSU USU'],
+    ['Continental', 'g', 8, 'ECU MRSH MEM RICE SMU USM TUL TLSA UAB UCF UTEP HOU'],
+    ['Mid-Lakes', 'g', 8, 'AKR BALL BGSU BUFF CMU EMU KENT M-OH NIU OHIO TOL WMU TEM'],
+    ['Southern Coast', 'g', 8, 'ARST FAU FIU ULL ULM MTSU UNT TROY WKU'],
+    ['Independent', 'i', 0, 'ND ARMY NAVY'],
+    ['Rising East', 'g', 7, '*east'], ['Rising West', 'g', 6, '*west']] },
+  t1995: { n: '1995 Classic', d: 'Old-school football: the Prairie Eight, the Southwest Union, a 9-team Atlantic Seaboard, the 10-team Western Range and a big group of independents.', confs: [
+    ['Southern Premier', 'p', 8, 'ALA ARK AUB FLA UGA UK LSU MISS MSST SC TENN VAN'],
+    ['Big North', 'p', 8, 'ILL IU IOWA MICH MSU MINN NW OSU PSU PUR WIS'],
+    ['Prairie Eight', 'p', 7, 'COLO ISU KU KSU MIZ NEB OU OKST'],
+    ['Southwest Union', 'p', 7, 'BAY HOU RICE SMU TCU TEX TAMU TTU'],
+    ['Pacific Ten', 'p', 8, 'ARIZ ASU CAL ORE ORST STAN UCLA USC WASH WSU'],
+    ['Atlantic Seaboard', 'p', 8, 'CLEM DUKE FSU GT MD UNC NCST UVA WAKE'],
+    ['Grand East', 'p', 7, 'BC MIA PITT RUTG SYR TEM VT WVU'],
+    ['Western Range', 'g', 8, 'AF BYU CSU FRES HAW UNM SDSU UTAH UTEP WYO'],
+    ['Sierra West', 'g', 6, 'NEV NMSU SJSU USU UNLV ARST UNT'],
+    ['Mid-Lakes', 'g', 8, 'AKR BALL BGSU CMU EMU KENT M-OH OHIO TOL WMU'],
+    ['Independent', 'i', 0, 'ND ARMY NAVY LOU MEM TUL USM ECU CIN UAB LT ULL ULM'],
+    ['Rising East', 'g', 7, '*east'], ['Rising West', 'g', 6, '*west']] },
+};
+const CONF_MODES = { current: { n: '2027 (current)', d: '138 programs in their 2027 conferences: four power leagues, six Group leagues and two independents.' }, t2010: THROWBACKS.t2010, t1995: THROWBACKS.t1995, custom: { n: 'Custom', d: 'Rename conferences, change their status and size, and move any program anywhere.' } };
+const TYPE_FLAGS = t => ({ p4: t === 'p', g6: t === 'g', ind: t === 'i' });
+const typeOf = m => m.p4 ? 'p' : m.ind ? 'i' : 'g';
+function defaultCfg() { return { conf: 'current', pmode: 'pro', po: { n: 24, auto: 'p4g6', campus: true }, ccg: 'rules', teams: [], custom: null }; }
+// alignment -> { confs: [{n,q,p4,g6,ind}], assign: key -> conf index }
+function alignFor(mode) {
+  if (mode === 'current' || !THROWBACKS[mode]) return { confs: BASE_META.map(m => ({ ...m })), assign: Object.fromEntries(BASE_TEAMS.map(t => [t.key, t.c])) };
+  const T = THROWBACKS[mode], assign = {}, confs = T.confs.map(([n, ty, q], i) => ({ n, q, ...TYPE_FLAGS(ty) }));
+  T.confs.forEach(([, , , ks], i) => { if (ks[0] !== '*') for (const k of ks.split(' ')) if (BASE_KEYS.includes(k)) assign[k] = i; });
+  const east = T.confs.findIndex(c => c[3] === '*east'), west = T.confs.findIndex(c => c[3] === '*west');
+  for (const k of BASE_KEYS) if (assign[k] == null) assign[k] = RISING_WEST.has(k) ? west : east;
+  return { confs, assign };
+}
+function customStart(mode) { const A = alignFor(mode); return { confs: A.confs.map(c => ({ n: c.n, q: c.q, ty: typeOf(c) })), assign: { ...A.assign } }; }
+// the league a config produces: conference list + every team definition (with its conference)
+function leagueFor(cfg) {
+  let confs, assign;
+  if (cfg.conf === 'custom' && cfg.custom) { confs = cfg.custom.confs.map(c => ({ n: c.n, q: c.ty === 'i' ? 0 : c.q, ...TYPE_FLAGS(c.ty) })); assign = cfg.custom.assign; }
+  else ({ confs, assign } = alignFor(cfg.conf));
+  const teams = BASE_TEAMS.map(t => ({ ...t, c: assign[t.key] ?? 0 }));
+  for (const ct of cfg.teams || []) teams.push({ name: ct.name, mascot: ct.mascot, abbr: ct.abbr, color: ct.color, pr: ct.pr, key: ct.key, c: Math.min(ct.c ?? 0, confs.length - 1), custom: 1 });
+  // keep only conferences that have teams; clamp conference games to what a round robin allows
+  const used = confs.map((_, i) => teams.filter(t => t.c === i).length), remap = {}, out = [];
+  confs.forEach((c, i) => { if (used[i]) { remap[i] = out.length; out.push({ ...c, q: c.ind ? 0 : Math.max(1, Math.min(c.q, used[i] - 1)) }); } });
+  for (const t of teams) t.c = remap[t.c];
+  return { confs: out, teams };
+}
+function applyConfs(meta) { CONF_DATA.length = 0; meta.forEach(m => CONF_DATA.push({ ...m })); CONFS.length = 0; meta.forEach(m => CONFS.push(m.n)); }
+const lgCfg = () => (G && G.cfg) || defaultCfg();
+// ---------- playoff format ----------
+const poCfg = () => { const p = lgCfg().po || {}; return { n: p.n || 24, auto: p.auto || 'p4g6', campus: p.campus !== false }; };
+const poRoundsFor = n => Math.ceil(Math.log2(Math.max(2, n)));
+const poRoundAt = w => w - (RW + 5 - (G && G.po && G.po.R ? G.po.R : poRoundsFor(poCfg().n)));
+const poNeutral = () => !poCfg().campus || G.week >= RW + 3;
+function bracketOrder(P) { let o = [1]; while (o.length < P) { const n = o.length * 2; o = o.flatMap(s => [s, n + 1 - s]); } return o; }
+function poRoundName(left, i) {
+  if (left === 2) return 'Playoff National Championship';
+  if (left === 4) return 'Playoff Semifinal · ' + NY6.sf[i % NY6.sf.length];
+  if (left === 8) return 'Playoff Quarterfinal · ' + NY6.qf[i % NY6.qf.length];
+  return left >= 32 || G.po.R < 5 ? 'Playoff First Round' : 'Playoff Second Round';
+}
+function confChamp(c) { const g = (G.weeks[RW] || []).find(x => x.k === 'ccg' && x.cf === c && x.done !== false && x.hs != null); return g ? winner(g) : (confOrder(c)[0] || {}).id; }
+function poAdvance() {
+  const P = G.po;
+  if (P.pend) P.slots = P.pend.map(x => x.g != null ? winner((G.weeks[x.w] || []).find(g => g.id === x.g)) : x.t);
+  P.round = (P.round || 0) + 1;
+  const left = P.slots.length, gs = [], pend = [];
+  for (let i = 0; i < left; i += 2) { const a = P.slots[i], b = P.slots[i + 1];
+    if (a != null && b != null) { const g = poPair(a, b, poRoundName(left, i / 2)); if (left >= 16) setGameEnv(g, 13); gs.push(g); pend.push({ g: g.id, w: G.week }); }
+    else pend.push({ t: a ?? b }); }
+  P.pend = pend; return gs;
+}
+function poWeekLabel(i) {
+  const R = G && G.po && G.po.R ? G.po.R : poRoundsFor(poCfg().n), r = i - (RW + 5 - R);
+  if (r >= 1) { const left = 2 ** (R - r + 1), nm = left === 2 ? 'National Championship' : left === 4 ? 'Playoff Semifinals' : left === 8 ? 'Playoff Quarterfinals' : left >= 32 || R < 5 ? 'Playoff First Round' : 'Playoff Second Round'; return nm + (i === RW + 1 ? ' & Bowls' : ''); }
+  return i === RW + 1 ? 'Bowl Season' : 'Bowl Season · Playoff Bye';
+}
+function poShortLabel(i) { const L = poWeekLabel(i); return L.includes('Championship') ? 'Title' : L.includes('Semi') ? 'Playoff SF' : L.includes('Quarter') ? 'Playoff QF' : L.includes('Second') ? 'Playoff R2' : L.includes('First') ? 'Playoff R1' : 'Bowls'; }
 
 /* ================= DRAMA: personalities, wants, needs & storylines ================= */
 const TRAITS = {
@@ -1333,7 +1434,7 @@ function matchupCtx(g) {
   const H = tOf(g.h), A = tOf(g.a), out = { h: [], a: [], wx: g.wx || null, night: !!g.night };
   const rH = ratings(H).ovr, rA = ratings(A).ovr, fav = rH >= rA ? 'h' : 'a', dog = fav === 'h' ? 'a' : 'h';
   const add = (s, l, v) => { if (v) out[s].push({ l, v: Math.round(v * 10) / 10 }); };
-  const neutral = g.k === 'po' && G.week >= RW + 3 || g.k === 'bowl' || (g.k === 'ccg' && false);
+  const neutral = g.k === 'po' && poNeutral() || g.k === 'bowl' || (g.k === 'ccg' && false);
   if (!neutral) { add('h', 'Home field', .8 + (H.prestige >= 85 ? .2 : 0)); if (g.night) add('h', 'Night game crowd', .3); }
   const rn = rivalName(g.h, g.a); if (rn) add(dog, 'Rivalry: records go out the window', .8);
   for (const [s, t, o] of [['h', H, A], ['a', A, H]]) {
@@ -1455,7 +1556,7 @@ const lastN = n => n.split(' ').pop();
 const sc = (g, tid) => tid === g.h ? `${g.hs}-${g.as}` : `${g.as}-${g.hs}`;
 const oppOf = (g, tid) => G.teams[tid === g.h ? g.a : g.h];
 const rkS = t => t.rk <= 25 ? `#${t.rk} ` : '';
-function shortWk(i) { return i < RW ? 'Wk ' + (i + 1) : ['Champ Wk', 'Playoff R1', 'Playoff R2', 'Playoff QF', 'Playoff SF', 'Title'][i - RW] || 'Postseason'; }
+function shortWk(i) { return i < RW ? 'Wk ' + (i + 1) : i === RW ? 'Champ Wk' : i <= RW + 5 ? poShortLabel(i) : 'Postseason'; }
 function phaseLbl() { return G.phase === 'season' ? shortWk(Math.max(0, G.week - 1)) : G.phase === 'recap' ? 'Offseason' : G.phase === 'portal' ? 'Portal' : G.phase === 'recruit' ? 'Recruiting' : ''; }
 function engage(a, imp, tids) {
   const pr = tids && tids.length ? Math.max(...tids.map(id => G.teams[id].prestige)) : 70;
@@ -1631,12 +1732,12 @@ function makePoll() {
 /* ---------- big moments ---------- */
 function socialPlayoffField() {
   const s = G.po.seeds, firstOut = G.rank.find(id => !s.includes(id)), fo = G.teams[firstOut];
-  const p = post(MEDIA.report, `🏈 THE 24-TEAM NATIONAL PLAYOFF FIELD IS SET\n\nTop seeds: ${s.slice(0, 4).map((id, i) => `${i + 1}. ${G.teams[id].name}`).join(' · ')}\nByes: seeds 1-8\nLast team in: ${G.teams[s[23]].name}\nFirst team out: ${fo.name}`, { tids: s.slice(0, 4), imp: 5, media: '📊 Bracket', cat: 'nat' });
+  const p = post(MEDIA.report, `🏈 THE ${s.length}-TEAM NATIONAL PLAYOFF FIELD IS SET\n\nTop seeds: ${s.slice(0, 4).map((id, i) => `${i + 1}. ${G.teams[id].name}`).join(' · ')}${G.po.P > s.length ? `\nByes: seeds 1-${G.po.P - s.length}` : ''}\nLast team in: ${G.teams[s[s.length - 1]].name}\nFirst team out: ${fo.name}`, { tids: s.slice(0, 4), imp: 5, media: '📊 Bracket', cat: 'nat' });
   reply(p, fanOf(fo.id), pick(['ROBBED. Absolutely robbed.', 'The committee should be investigated.', 'We beat two ranked teams and get left out?? Make it make sense.']));
   const g6 = G.po.auto.find(id => CONF_DATA[G.teams[id].conf].g6);
   if (g6 != null) post(fanOf(g6), `WE'RE IN THE PLAYOFF!!! ${G.teams[g6].name} is dancing. Group of Six, baby. ${slogan(G.teams[g6])} #NationalPlayoff`, { tids: [g6], imp: 3 });
   if (s.includes(G.user)) post(fanOf(G.user), `WE'RE IN!!! ${G.teams[G.user].name} is the ${s.indexOf(G.user) + 1} seed. ${slogan(G.teams[G.user])} 🏆`, { tids: [G.user], imp: 3 });
-  else if (G.teams[G.user].rk <= 30) post(fanOf(G.user), `Left out of a 24-team playoff. Let that sink in.`, { tids: [G.user], imp: 2 });
+  else if (G.teams[G.user].rk <= 30) post(fanOf(G.user), `Left out of a ${G.po.seeds.length}-team playoff. Let that sink in.`, { tids: [G.user], imp: 2 });
 }
 function socialSeasonEnd() {
   const ch = G.teams[G.champ], r = G.recap;
@@ -2944,7 +3045,7 @@ function logGame(g, st) {
   for (const side of ['h', 'a']) {
     const tid = g[side]; if (tid !== G.user) continue;
     const o = side === 'h' ? g.a : g.h, us = side === 'h' ? g.hs : g.as, th = side === 'h' ? g.as : g.hs, T = G.teams[o];
-    const neutral = g.k === 'bowl' || (g.k === 'po' && G.week >= RW + 3);
+    const neutral = g.k === 'bowl' || (g.k === 'po' && poNeutral());
     const e = { y: G.year, w: G.week, o, us, th, k: g.k, ha: neutral ? 'N' : side === 'h' ? 'H' : 'A', ot: g.ot || 0, ork: T.rk <= 25 ? T.rk : 0, mrk: G.teams[tid].rk <= 25 ? G.teams[tid].rk : 0,
       rv: rivalName(g.h, g.a) || '', nm: g.nm || '', ln: g.line != null ? (side === 'h' ? g.line : -g.line) : null, cf: G.teams[tid].conf === T.conf && g.k === 'reg' ? 1 : 0, ev: (g.ev || []).map(x => x.k) };
     ((G.gl = G.gl || {})[tid] = G.gl[tid] || []).push(e);
@@ -3186,7 +3287,7 @@ const EVENTS = {
   tailgate: { e:'🔥', t:(H) => `A tailgate grill fire outside the ${H.name} stadium is put out quickly. No one is hurt, and the brisket is a total loss.` },
 };
 function gameEvents(g, st) {
-  const H = G.teams[g.h], A = G.teams[g.a], W = G.teams[winner(g)], L = G.teams[loser(g)], ev = [], rv = rivalName(g.h, g.a), homeWin = winner(g) === g.h, neutral = g.k === 'bowl' || (g.k === 'po' && G.week >= RW + 3);
+  const H = G.teams[g.h], A = G.teams[g.a], W = G.teams[winner(g)], L = G.teams[loser(g)], ev = [], rv = rivalName(g.h, g.a), homeWin = winner(g) === g.h, neutral = g.k === 'bowl' || (g.k === 'po' && poNeutral());
   const add = (k, ...a) => ev.push({ k, txt: EVENTS[k].e + ' ' + EVENTS[k].t(...a) }), mine = g.h === G.user || g.a === G.user, R = mine ? () => Math.random() / 2.5 : Math.random;
   const upsetHome = homeWin && !neutral && (A.rk <= 10 || (A.rk <= 25 && H.rk > 25) || (g.line != null && g.line <= -7));
   if (upsetHome && R() < (A.rk <= 5 ? .9 : .6)) { add('storm', H, A, g); if (rv && R() < .5) add('posts', H); }
@@ -3288,13 +3389,18 @@ function fourthCall(st) {
   return ev.fg >= ev.punt ? 'fg' : 'punt';
 }
 // ---- clock management: timeouts, two-minute timeout, hurry-up & milking clock
-function clockAdjust(st, os, k, time, oc) {
+function clockAdjust(st, os, k, time, oc, e) {
   if (st.ot || oc === 'kneel') return time;
   const ds = other(os), q = st.q, inB = ['run', 'comp', 'sack', 'fum'].includes(k), lateH = (q === 2 || q === 4) && st.clock <= 240;
   const diffO = st[os].sc - st[ds].sc, phO = philOf(st[os].t), phD = philOf(st[ds].t);
   // offense hurrying (two-minute drill) or bleeding the clock
   if (lateH && inB) {
     const needs = q === 2 ? st.clock <= 120 : diffO <= 0;
+    // ball carriers get out of bounds to stop the clock
+    if (needs && e && !e.sc && (k === 'run' || k === 'comp') && st.poss === os && (e.an.y || 0) > 0) {
+      const outside = e.oc === 'or' || ['out', 'corner', 'flat', 'deepout', 'comeback', 'sail', 'wheel', 'fade', 'swing', 'bubble', 'arrow', 'whip'].includes(e.an.rt) || (e.an.slot && /WR/.test(e.an.slot) && R() < .4);
+      if (R() < (outside ? .62 : .2) * (.7 + phO.clock / 170)) { e.an.oob = 1; e.txt = /First down\.$/.test(e.txt) ? e.txt.replace(/\. First down\.$/, ', steps out of bounds to stop the clock. First down.') : e.txt.replace(/\.$/, '') + ' and steps out of bounds to stop the clock.'; return st.clock <= 120 || q === 2 ? ri(4, 7) : Math.max(5, Math.round(time * .6)); }
+    }
     if (needs) time = Math.round(time * (phO.clock >= 70 ? .42 : phO.clock >= 45 ? .52 : .66));
     else if (q === 4 && diffO > 0) time = Math.min(45, Math.round(time * (phO.clock >= 60 ? 1.18 : 1.05)));
   }
@@ -3897,7 +4003,7 @@ const STATK = Object.keys(newStats());
 function packer(k, v) { if ((k === 's' || k === 'c') && v && typeof v === 'object' && 'pa' in v) { const o = {}; for (const x of STATK) if (v[x]) o[x] = v[x]; return o; } if (k === 'rel' && typeof v === 'number') return Math.round(v * 10) / 10; return v; }
 function unpack() { for (const t of G.teams || []) for (const p of t.roster) { p.s = Object.assign(newStats(), p.s); p.c = Object.assign(newStats(), p.c); } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(G, packer)); } catch (e) { toast('Could not save on this device'); } }
-function load() { try { const s = localStorage.getItem(KEY); if (s) { G = JSON.parse(s); unpack(); if (G.teams && G.teams[0].cap == null) { for (const t of G.teams) setBudget(t); if (G.user != null) autoContracts(G.teams[G.user]); for (const r of G.recruits || []) if (r.ask == null) r.ask = rval(r); } if (G.teams && G.teams[0].fans == null) initDrama(); if (G.teams && G.teams[0].chem == null) seasonChem(); if (G.teams && !G.teams[0].pb) initPlaybooks(); if (G.coach && (!G.coach.staff || !G.teams[0].st)) initStaff(); if (G.coach) migrateRecruiting();
+function load() { try { const s = localStorage.getItem(KEY); if (s) { G = JSON.parse(s); applyConfs(G.confs || BASE_META); unpack(); if (G.teams && G.teams[0].cap == null) { for (const t of G.teams) setBudget(t); if (G.user != null) autoContracts(G.teams[G.user]); for (const r of G.recruits || []) if (r.ask == null) r.ask = rval(r); } if (G.teams && G.teams[0].fans == null) initDrama(); if (G.teams && G.teams[0].chem == null) seasonChem(); if (G.teams && !G.teams[0].pb) initPlaybooks(); if (G.coach && (!G.coach.staff || !G.teams[0].st)) initStaff(); if (G.coach) migrateRecruiting();
   if (G.coach && G.coach.age == null) { G.coach.age = 35 + (G.coach.hist || []).length; G.coach.cap = Math.min(45, 75 - 35); }
   if (migrateRebrand()) { _riv = null; setTimeout(() => toast('Schools updated to their new names'), 400); } return true; } } catch (e) {} return false; }
 function toast(m) { UI.toast = m; const el = $('#toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); }
@@ -3987,7 +4093,8 @@ function hireList(k) {
 
 /* ---------- setup ---------- */
 function renderSetup() {
-  if (!G) newLeague();
+  if (UI.setupStep !== 'coach') { renderLeagueSetup(); return; }
+  if (!G) newLeague(UI.lcfg);
   $('#tabs').style.display = 'none';
   $('#top').innerHTML = `<div class="title"><div class="tball">🏈</div><div><div class="tt">GRIDIRON DYNASTY</div><div class="ts">College Football Coach</div></div></div>`;
   const list = G.teams.filter(t => UI.sconf < 0 || t.conf === UI.sconf).sort((a, b) => b.prestige - a.prestige);
@@ -3998,8 +4105,9 @@ function renderSetup() {
     <div class="muted xs" style="margin-top:4px">Career length: up to ${Math.min(45, 75 - UI.age)} seasons (retire at 75, max 45).</div></div></div>
     <button class="btn sm ghost full" style="margin-top:10px" data-a="lkopen" data-t="setup">${UI.edit === 'setup' ? 'Done customizing' : '🎨 Customize your coach'}</button>
     ${UI.edit === 'setup' ? lookEditor('setup', UI.look, true) : ''}</div>
+  <button class="btn sm ghost" data-a="lsback" style="margin-bottom:10px">◂ League settings</button>
   <div class="card"><div class="row sb"><h3>Choose your school</h3><button class="btn sm ghost" data-a="reroll">New league</button></div>
-  <p class="muted">138 programs modeled on real FBS schools and their 2027 conferences, with original names, nicknames, chants and alma maters. Higher prestige means better players and recruits, but bigger expectations. Building a Group of Six program into a contender is the classic challenge.</p>
+  <p class="muted">${G.teams.length} programs in the ${esc(CONF_MODES[lgCfg().conf] ? CONF_MODES[lgCfg().conf].n : 'custom')} alignment, with original names, nicknames, chants and alma maters. Higher prestige means better players and recruits, but bigger expectations. Building a Group of Six program into a contender is the classic challenge.</p>
   <div class="chips"><button class="${UI.sconf < 0 ? 'on' : ''}" data-a="sconf" data-v="-1">All</button>${CONFS.map((c, i) => `<button class="${UI.sconf === i ? 'on' : ''}" data-a="sconf" data-v="${i}">${c}</button>`).join('')}</div>
   <div class="tlist">${list.map(t => `<button class="trow ${UI.sel === t.id ? 'sel' : ''}" data-a="pick" data-id="${t.id}">${chip(t)}<div class="grow"><div class="b">${esc(teamName(t))}</div><div class="muted sm">${CONFS[t.conf]} · OVR ${Math.round(teamOvr(t))}</div><div class="muted xs chant">“${esc(t.chant || '')}”</div></div><div class="stars">${stars(pStars(t.prestige))}</div></button>`).join('')}</div></div>
   <div class="sticky"><button class="btn big" data-a="start" ${UI.sel == null ? 'disabled' : ''}>${UI.sel == null ? 'Pick a school' : 'Start career at ' + esc(tn(UI.sel).name)}</button></div>`;
@@ -4198,6 +4306,7 @@ function viewMore() {
     <p class="muted sm" style="margin-top:8px">Offense/Defense boost your units in every game · Recruiting raises prospect and transfer interest · Development speeds offseason player growth · Game Day lifts both sides of the ball.</p></div>
   ${identityCard()}
   ${staffCard()}
+  ${leagueInfoCard()}
   <div class="card school"><div class="row gap"><div class="logo" style="background:${t.color};color:${t.fg}">${esc(t.abbr)}</div><div><h3 style="margin:0">${esc(teamName(t))}</h3><div class="muted sm">${CONFS[t.conf]} · Colors: ${esc(colorWord(t.color))} and white</div></div></div>
     <div class="lbl">Chant</div><div class="b">“${esc(t.chant)}”</div><div class="muted sm">Student section call &amp; response: ${esc(t.cr)}</div>
     <div class="lbl">Alma mater</div><div class="alma">${almaMater(t).map(l => esc(l)).join('<br>')}</div></div>
@@ -4467,39 +4576,27 @@ function renderGame() {
   } else if (onO) {
     const lead = st[us].sc > st[other(us)].sc, T = tn(G.user), pro = G.pmode === 'pro';
     const spec = stOffButtons(st, lead);
-    if (!pro && UI.pcat && OFF_CATS.some(c => c.id === UI.pcat)) calls = offBookPage(T, st, UI.pcat, spec);
-    else if (!pro) {
+    if (pro && UI.pcat && OFF_CATS.some(c => c.id === UI.pcat)) calls = offBookPage(T, st, UI.pcat, spec);
+    else {
       const gl = glAvail(st), ss = UI.sugg;
       const tiles = OFF_CATS.map(c => { const n = offCatPlays(T, st, c.id).length, dis = !n || (c.id === 'gl' && !gl);
-        return `<button class="qcall ${c.c} ${ss === c.id ? 'sug' : ''}" data-a="pcat" data-v="${c.id}" ${dis ? 'disabled' : ''}><b>${ss === c.id ? '★ ' : ''}${c.n}</b><small>${c.id === 'gl' && !gl ? 'Inside the 10 or short yardage' : c.s + ' · ' + n + ' plays'}</small></button>`; }).join('');
+        return `<button class="qcall ${c.c} ${ss === c.id ? 'sug' : ''}" data-a="${pro ? 'pcat' : 'qoff'}" data-v="${c.id}" ${dis ? 'disabled' : ''}><b>${ss === c.id ? '★ ' : ''}${c.n}</b><small>${c.id === 'gl' && !gl ? 'Inside the 10 or short yardage' : c.s + (pro ? ' · ' + n + ' plays' : '')}</small></button>`; }).join('');
       calls = `<div class="row sb"><div class="clabel">Offense · ${esc(PLAYBOOKS[book].n)} · ${esc(st.down ? ['1st','2nd','3rd','4th'][st.down - 1] : '')} &amp; ${st.ball + st.togo >= 100 ? 'Goal' : st.togo}</div><button class="btn sm ghost" data-a="sugg">★ Coordinator</button></div>
       <div class="qcalls">${tiles}</div>
       <div class="qst ${ss === 'st' ? 'sug' : ''}"><div class="qsth">${ss === 'st' ? '★ ' : ''}Special Teams</div><div class="calls spec">${spec || '<span class="muted sm" style="grid-column:1/-1">No kicks available on this down.</span>'}</div></div>
-      <button class="lnk" data-a="pmode" data-v="pro">Choose exact plays ▸</button>`;
-    } else {
-      const list = bookPlays(T, st).filter(p => p.fs.includes(UI.gform) && !has(p, 'fake'));
-      calls = `<div class="row sb"><div class="clabel">Offense · ${esc(PLAYBOOKS[book].n)}</div><button class="btn sm ghost" data-a="sugg">★ Coordinator</button></div>
-      <div class="chips fchips">${forms.map(f => `<button class="${UI.gform === f ? 'on' : ''}" data-a="gform" data-v="${f}">${esc(OFF_FORMS[f].n)}</button>`).join('')}</div>
-      ${spec ? `<div class="calls spec">${spec}</div>` : ''}
-      <div class="pcards">${list.map(p => `<button class="pcard ${UI.sugg === p.id ? 'sug' : ''}" data-a="pcall" data-v="${p.id}">${playDiagram(p, UI.gform)}<div class="pcn">${UI.sugg === p.id ? '★ ' : ''}${esc(p.n)}</div><div class="pch">${esc(p.hint)}</div></button>`).join('') || '<p class="muted sm">No plays from this formation fit the situation.</p>'}</div>
-      <button class="lnk" data-a="pmode" data-v="easy">◂ Back to quick calls</button>`;
+      `;
     }
   } else {
     const pro = G.pmode === 'pro', ss = UI.sugg, k4 = st.down === 4, gl = glAvail(st);
     const stb = Object.values(ST_DEFS).map(d => `<button class="call k ${ss === d.id ? 'sug' : ''}" data-a="pcall" data-v="${d.id}" ${k4 ? '' : 'disabled'}>${ss === d.id ? '★ ' : ''}${d.n}</button>`).join('');
-    if (!pro && UI.pcat && DEF_CATS.some(c => c.id === UI.pcat)) calls = defBookPage(st, UI.pcat);
-    else if (!pro) {
+    if (pro && UI.pcat && DEF_CATS.some(c => c.id === UI.pcat)) calls = defBookPage(st, UI.pcat);
+    else {
       const tiles = DEF_CATS.map(c => { const dis = c.id === 'dgl' && !gl;
-        return `<button class="qcall d${c.c} ${ss === c.id ? 'sug' : ''}" data-a="pcat" data-v="${c.id}" ${dis ? 'disabled' : ''}><b>${ss === c.id ? '★ ' : ''}${c.n}</b><small>${dis ? 'Inside the 10 or short yardage' : c.s + ' · ' + c.d.length + ' calls'}</small></button>`; }).join('');
+        return `<button class="qcall d${c.c} ${ss === c.id ? 'sug' : ''}" data-a="${pro ? 'pcat' : 'qdef'}" data-v="${c.id}" ${dis ? 'disabled' : ''}><b>${ss === c.id ? '★ ' : ''}${c.n}</b><small>${dis ? 'Inside the 10 or short yardage' : c.s + (pro ? ' · ' + c.d.length + ' calls' : '')}</small></button>`; }).join('');
       calls = `<div class="row sb"><div class="clabel">Defense · ${esc(st.down ? ['1st','2nd','3rd','4th'][st.down - 1] : '')} &amp; ${st.ball + st.togo >= 100 ? 'Goal' : st.togo}</div><button class="btn sm ghost" data-a="sugg">★ Coordinator</button></div>
       <div class="qcalls">${tiles}</div>
       <div class="qst ${ss === 'dst' ? 'sug' : ''}"><div class="qsth">${ss === 'dst' ? '★ ' : ''}Special Teams <span class="muted xs">${k4 ? 'if they kick' : '4th down only'}</span></div><div class="calls spec">${stb}</div></div>
-      <button class="lnk" data-a="pmode" data-v="pro">Choose exact coverages ▸</button>`;
-    } else {
-      calls = `<div class="row sb"><div class="clabel">Defense · pick a call</div><button class="btn sm ghost" data-a="sugg">★ Coordinator</button></div>
-      ${k4 ? `<div class="calls spec">${stb}</div>` : ''}
-      <div class="pcards">${Object.values(DEFS).map(d => `<button class="pcard def ${UI.sugg === d.id ? 'sug' : ''}" data-a="pcall" data-v="${d.id}">${defDiagram(d)}<div class="pcn">${UI.sugg === d.id ? '★ ' : ''}${esc(d.n)} <span class="muted xs">${esc(d.f)}</span></div><div class="pch">${esc(d.hint)}</div></button>`).join('')}</div>
-      <button class="lnk" data-a="pmode" data-v="easy">◂ Back to quick calls</button>`;
+      `;
     }
   }
   const logs = st.log.slice(-40).reverse().map(e => e.note ? `<div class="lg note">${esc(e.txt)}</div>` :
@@ -4561,7 +4658,7 @@ function userPlay(id) {
 }
 function suggest() {
   const st = LIVE.st, us = userSide();
-  const easy = G.pmode !== 'pro';
+  const easy = true;
   if (st.poss === us) { const p = aiOffPlay(st);
     if (easy) { UI.sugg = catOfOff(p, st); if (UI.sugg === 'st') toast('Coordinator: ' + (CALL_NAME[p] || p.n || p)); }
     else if (typeof p === 'object') { UI.gform = p.f; UI.sugg = p.id; } else { UI.sugg = null; toast('Coordinator: ' + (CALL_NAME[p] || p)); } }
@@ -4661,7 +4758,7 @@ function act(a, el) {
     case 'export': exportSave(); return;
     case 'showimp': UI.showImp = !UI.showImp; render(); return;
     case 'doimp': loadSaveText(($('#impt') || {}).value || ''); return;
-    case 'newcareer2': try { localStorage.removeItem(KEY); } catch (e) {} G = null; UI.sel = null; UI.tab = 'home'; UI.look = null; render(); window.scrollTo(0, 0); return;
+    case 'newcareer2': try { localStorage.removeItem(KEY); } catch (e) {} G = null; UI.sel = null; UI.setupStep = 'league'; UI.tab = 'home'; UI.look = null; render(); window.scrollTo(0, 0); return;
     case 'newcareer': if (!UI.confirmNew) { UI.confirmNew = true; render(); return; } UI.confirmNew = false; try { localStorage.removeItem(KEY); } catch (e) {} G = null; UI.sel = null; UI.tab = 'home'; render(); window.scrollTo(0, 0); return;
   }
 }
@@ -4693,11 +4790,11 @@ async function loadSaveText(t) {
   } catch (err) { toast('That is not a valid save code'); }
 }
 document.addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.ch) { lsChange(e.target); return; }
   if (e.target.id !== 'imp' || !e.target.files[0]) return;
   const f = new FileReader(); f.onload = () => loadSaveText(f.result); f.readAsText(e.target.files[0]);
 });
-load();
-render();
+
 
 /* ---------- Team tab (roster, stats, school, history, morale) ---------- */
 const TEAM_TABS = [['depth', 'Depth'], ['stats', 'Stats'], ['school', 'School'], ['hist', 'History'], ['morale', 'Morale'], ['rec', 'Recruiting'], ['needs', 'Needs'], ['nil', 'NIL']];
@@ -4878,6 +4975,7 @@ function recapExtras() {
 }
 /* ---------- actions ---------- */
 function act2(a, el, id, v) {
+  if (a.startsWith('ls') && lsAct(a, el, v)) return true;
   const u = G && G.teams ? tn(G.user) : null;
   switch (a) {
     case 'dmove': { const p = u.roster.find(x => x.id === id); if (p) { moveDepth(u, p.pos, id, +v); save(); render(); } return true; }
@@ -5034,6 +5132,113 @@ function defBookPage(st, cat) {
     <div class="muted xs" style="margin-top:8px">Red ✕ = rushers · blue = deep zones · purple = underneath zones · dotted = man coverage · yellow ring = QB spy.</div></div>`;
 }
 
+/* ---------- league settings (new save, step 1) ---------- */
+const lsDraft = () => UI.lcfg || (UI.lcfg = JSON.parse(JSON.stringify((G && G.cfg) || defaultCfg())));
+const lsConfList = C => C.conf === 'custom' && C.custom ? C.custom.confs.map(c => ({ n: c.n, q: c.q, ...TYPE_FLAGS(c.ty) })) : alignFor(C.conf).confs;
+const typeLbl = m => m.p4 ? 'Power' : m.ind ? 'Independent' : 'Group';
+const PO_AUTO = { p4g6: 'Power champs + best Group team', champs: 'Every conference champion', rank: 'Rankings only' };
+const CCG_MODE = { rules: '2027 rules (Group leagues)', all: 'Every conference', none: 'None' };
+function poSummary(p, nConfs) {
+  const R = poRoundsFor(p.n), P = 2 ** R, byes = P - p.n;
+  return `${p.n} teams · ${R} rounds${byes ? ` · first-round byes for the top ${byes} seed${byes > 1 ? 's' : ''}` : ''} · ${p.campus ? 'early rounds on campus' : 'all games at neutral sites'}`;
+}
+function renderLeagueSetup() {
+  const C = lsDraft(), LG = leagueFor(C), confs = lsConfList(C), chip0 = (on, a, v, l, extra = '') => `<button class="${on ? 'on' : ''}" data-a="${a}" data-v="${v}" ${extra}>${l}</button>`;
+  $('#tabs').style.display = 'none';
+  $('#top').innerHTML = `<div class="title"><div class="tball">🏈</div><div><div class="tt">GRIDIRON DYNASTY</div><div class="ts">Step 1 of 2 · League settings</div></div></div>`;
+  const count = i => LG.teams.filter(t => t.c === LG.confs.findIndex(x => x.n === confs[i].n)).length;
+  let confBody = '';
+  if (C.conf !== 'custom') confBody = `<div class="lslist">${LG.confs.map((m, i) => `<div class="lsrow" data-a="lsx" data-v="${i}"><b class="grow">${esc(m.n)}</b><span class="pill ${m.p4 ? 'good' : ''}">${typeLbl(m)}</span><span class="muted xs">${LG.teams.filter(t => t.c === i).length} teams${m.q ? ' · ' + m.q + ' conf games' : ''}</span></div>${UI.lsx === i ? `<div class="lsteams">${LG.teams.filter(t => t.c === i).map(t => `<span class="lst${t.custom ? ' cus' : ''}"><i style="background:${t.color}"></i>${esc(t.name)}</span>`).join('')}</div>` : ''}`).join('')}</div>`;
+  else { const X = C.custom, opts = sel => X.confs.map((c, j) => `<option value="${j}" ${j === sel ? 'selected' : ''}>${esc(c.n)}</option>`).join('');
+    confBody = `<div class="muted xs" style="margin:6px 0 4px">Start from</div><div class="chips">${['current', 't2010', 't1995'].map(k => chip0(false, 'lsbase', k, CONF_MODES[k].n)).join('')}</div>
+      <div class="lslist">${X.confs.map((c, i) => { const n = Object.values(X.assign).filter(v => v === i).length + (C.teams || []).filter(t => t.c === i).length;
+        return `<div class="lsrow ed"><input class="inp sm" data-ch="cfname" data-i="${i}" value="${esc(c.n)}" maxlength="22"><button class="btn sm ghost" data-a="lsctype" data-v="${i}">${typeLbl(TYPE_FLAGS(c.ty))}</button>
+          ${c.ty !== 'i' ? `<span class="lsq"><button class="btn sm ghost" data-a="lscq" data-v="${i}" data-t="-1">−</button><b>${c.q}</b><button class="btn sm ghost" data-a="lscq" data-v="${i}" data-t="1">+</button></span>` : '<span class="lsq muted xs">no conf games</span>'}
+          <button class="btn sm ghost" data-a="lsx" data-v="${i}">${n} ▾</button>${n ? '' : `<button class="btn sm ghost" data-a="lscdel" data-v="${i}">✕</button>`}</div>
+          ${UI.lsx === i ? `<div class="lsteams ed">${BASE_TEAMS.filter(t => X.assign[t.key] === i).sort((a, b) => b.pr - a.pr).map(t => `<label class="lstm"><i style="background:${t.color}"></i><span class="grow">${esc(t.name)}</span><select data-ch="tmconf" data-k="${t.key}">${opts(i)}</select></label>`).join('')}${(C.teams || []).map((t, j) => t.c === i ? `<label class="lstm"><i style="background:${t.color}"></i><span class="grow">${esc(t.name)} <span class="pill">custom</span></span><select data-ch="ctconf" data-i="${j}">${opts(i)}</select></label>` : '').join('')}${n ? '' : '<div class="muted xs">Empty: move schools here from other conferences, or delete it.</div>'}</div>` : ''}`; }).join('')}</div>
+      <button class="btn sm ghost full" data-a="lscadd">＋ Add conference</button>
+      <div class="muted xs" style="margin-top:6px">Conference games are capped by conference size. Power conferences get automatic playoff bids under the default rules.</div>`; }
+  const ctList = (C.teams || []).map((t, j) => `<div class="lsrow"><span class="tchip" style="background:${t.color};color:${hexLum(t.color) > .4 ? '#111' : '#fff'}">${esc(t.abbr)}</span><div class="grow"><b>${esc(t.name)} ${esc(t.mascot)}</b><div class="muted xs">${esc((confs[Math.min(t.c, confs.length - 1)] || {}).n || '')} · ${stars(pStars(t.pr))}</div></div><button class="btn sm ghost" data-a="lsctdel" data-v="${j}">✕</button></div>`).join('');
+  const p = C.po;
+  $('#main').innerHTML = `
+  <div class="card"><h3 style="margin-top:0">Conferences</h3>
+    <div class="chips">${Object.entries(CONF_MODES).map(([k, m]) => chip0(C.conf === k, 'lsconf', k, m.n)).join('')}</div>
+    <p class="muted sm">${esc(CONF_MODES[C.conf].d)}</p>
+    <div class="muted xs">${LG.confs.length} conferences · ${LG.teams.length} programs</div>${confBody}</div>
+  <div class="card"><h3 style="margin-top:0">Custom teams</h3>
+    <p class="muted sm">Create your own program: name, nickname, colors, conference and prestige. It gets a full roster, coach and alma mater like everyone else.</p>
+    ${ctList ? `<div class="lslist">${ctList}</div>` : ''}
+    ${(C.teams || []).length >= 16 ? '<div class="muted xs">Limit: 16 custom teams.</div>' : `<div class="ctform">
+      <input id="ctn" class="inp" maxlength="20" placeholder="School (e.g. Lakeside)"><input id="ctm" class="inp" maxlength="20" placeholder="Nickname (e.g. Thunderhawks)">
+      <div class="row gap"><input id="cta" class="inp" maxlength="5" placeholder="ABBR" style="width:90px;text-transform:uppercase"><input id="ctc" type="color" class="inpc" value="${UI.ctColor || (UI.ctColor = ['#1f6feb', '#b3262e', '#2f855a', '#6b46c1', '#dd6b20', '#0f766e'][Math.floor(Math.random() * 6)])}"><select id="cts" class="inp">${confs.map((c, i) => c.ind && C.conf !== 'custom' ? '' : `<option value="${i}">${esc(c.n)}</option>`).join('')}</select></div>
+      <label class="muted xs">Prestige <b id="ctpv">${UI.ctPr || 60}</b></label><input id="ctp" type="range" min="30" max="95" value="${UI.ctPr || 60}" data-ch="ctp" style="width:100%">
+      <button class="btn full" data-a="lsctadd">＋ Add team</button></div>`}</div>
+  <div class="card"><h3 style="margin-top:0">Play calling</h3>
+    <div class="lsopt ${C.pmode === 'easy' ? 'on' : ''}" data-a="lspm" data-v="easy"><b>⚡ Quick calls</b><span>Tap Inside Run, Short Pass, Blitz and so on, and your coordinators pick the exact play from your playbook. No playbook jargon needed.</span></div>
+    <div class="lsopt ${C.pmode !== 'easy' ? 'on' : ''}" data-a="lspm" data-v="pro"><b>📖 Exact plays</b><span>Tapping a call opens that page of your playbook. Pick the formation and exact play or coverage, with diagrams.</span></div></div>
+  <div class="card"><h3 style="margin-top:0">Playoff</h3>
+    <div class="muted xs">Field size</div><div class="chips">${[4, 8, 12, 16, 24, 32].map(n => chip0(p.n === n, 'lspon', n, n + ' teams')).join('')}</div>
+    <div class="muted xs">Automatic bids</div><div class="chips">${Object.entries(PO_AUTO).map(([k, l]) => chip0(p.auto === k, 'lspoa', k, l)).join('')}</div>
+    <div class="muted xs">Early rounds</div><div class="chips">${chip0(p.campus, 'lspoc', 1, 'On campus (higher seed hosts)')}${chip0(!p.campus, 'lspoc', 0, 'Neutral sites')}</div>
+    <div class="muted xs">Conference title games</div><div class="chips">${Object.entries(CCG_MODE).map(([k, l]) => chip0(C.ccg === k, 'lsccg', k, l)).join('')}</div>
+    <p class="muted sm" style="margin-bottom:0">${esc(poSummary(p))}${p.auto === 'champs' && LG.confs.filter(c => !c.ind).length > p.n ? ` · only the ${p.n} best-ranked champions get in` : ''}.</p></div>
+  <div class="sticky"><button class="btn big" data-a="lsgo">Continue to coach setup →</button></div>`;
+}
+function lsChange(el) {
+  const C = lsDraft(), ch = el.dataset.ch;
+  if (ch === 'cfname') { C.custom.confs[+el.dataset.i].n = el.value.trim().slice(0, 22) || 'Conference'; return; }
+  if (ch === 'tmconf') { C.custom.assign[el.dataset.k] = +el.value; renderLeagueSetup(); return; }
+  if (ch === 'ctconf') { C.teams[+el.dataset.i].c = +el.value; renderLeagueSetup(); return; }
+  if (ch === 'ctp') { UI.ctPr = +el.value; const o = $('#ctpv'); if (o) o.textContent = el.value; return; }
+}
+function lsAct(a, el, v) {
+  const C = lsDraft(), re = () => { renderLeagueSetup(); };
+  switch (a) {
+    case 'lsconf': { const from = lsConfList(C);
+      if (v === 'custom' && !C.custom) C.custom = customStart(C.conf === 'custom' ? 'current' : C.conf);
+      C.conf = v; const to = lsConfList(C);
+      for (const t of C.teams || []) { const nm = (from[t.c] || {}).n, j = to.findIndex(c => c.n === nm); t.c = j >= 0 ? j : Math.max(0, to.findIndex(c => c.g6)); }
+      UI.lsx = null; re(); return true; }
+    case 'lsbase': C.custom = customStart(v); for (const t of C.teams || []) t.c = Math.min(t.c, C.custom.confs.length - 1); UI.lsx = null; re(); return true;
+    case 'lsx': UI.lsx = UI.lsx === +v ? null : +v; re(); return true;
+    case 'lsctype': { const c = C.custom.confs[+v]; c.ty = c.ty === 'p' ? 'g' : c.ty === 'g' ? 'i' : 'p'; if (c.ty !== 'i' && !c.q) c.q = 8; re(); return true; }
+    case 'lscq': { const c = C.custom.confs[+v]; c.q = clamp(c.q + (+el.dataset.t), 1, 13); re(); return true; }
+    case 'lscadd': C.custom.confs.push({ n: 'New Conference ' + (C.custom.confs.length + 1), q: 8, ty: 'g' }); UI.lsx = C.custom.confs.length - 1; re(); return true;
+    case 'lscdel': { const i = +v; C.custom.confs.splice(i, 1); for (const k in C.custom.assign) if (C.custom.assign[k] > i) C.custom.assign[k]--; for (const t of C.teams || []) if (t.c > i) t.c--; UI.lsx = null; re(); return true; }
+    case 'lsctadd': {
+      const name = ($('#ctn').value || '').trim(), mascot = ($('#ctm').value || '').trim(), abbr = ($('#cta').value || '').trim().toUpperCase().replace(/[^A-Z0-9&]/g, ''), color = $('#ctc').value, c = +$('#cts').value, pr = UI.ctPr || 60;
+      if (!name || !mascot) { toast('Give the school a name and a nickname'); return true; }
+      if (abbr.length < 2) { toast('Abbreviation needs 2–5 letters'); return true; }
+      const taken = new Set([...BASE_TEAMS.map(t => t.abbr), ...(C.teams || []).map(t => t.abbr)]);
+      if (taken.has(abbr)) { toast(abbr + ' is already taken'); return true; }
+      (C.teams = C.teams || []).push({ name, mascot, abbr, color, c, pr, key: 'CUS' + Date.now().toString(36).slice(-5) + (C.teams.length) });
+      UI.ctColor = null; toast(`${name} ${mascot} added`); re(); return true; }
+    case 'lsctdel': C.teams.splice(+v, 1); re(); return true;
+    case 'lspm': C.pmode = v; re(); return true;
+    case 'lspon': C.po.n = +v; re(); return true;
+    case 'lspoa': C.po.auto = v; re(); return true;
+    case 'lspoc': C.po.campus = v === '1'; re(); return true;
+    case 'lsccg': C.ccg = v; re(); return true;
+    case 'lsgo': {
+      if (C.conf === 'custom') { const LG = leagueFor(C); if (LG.confs.filter(c => !c.ind).length < 2) { toast('Keep at least two conferences with teams'); return true; } }
+      G = null; UI.sel = null; UI.sconf = -1; newLeague(C); UI.setupStep = 'coach'; renderSetup(); window.scrollTo(0, 0); return true; }
+    case 'lsback': UI.lcfg = JSON.parse(JSON.stringify(G.cfg || defaultCfg())); UI.setupStep = 'league'; renderSetup(); window.scrollTo(0, 0); return true;
+    case 'lspmg': G.cfg = G.cfg || defaultCfg(); G.cfg.pmode = v; G.pmode = v === 'easy' ? 'easy' : 'pro'; save(); render(); return true;
+  }
+  return false;
+}
+function leagueInfoCard() {
+  const C = lgCfg(), p = poCfg();
+  return `<div class="card"><h3 style="margin-top:0">League settings</h3>
+    <div class="lsinfo"><span class="muted xs">Conferences</span><b class="sm">${esc((CONF_MODES[C.conf] || {}).n || 'Custom')} · ${CONF_DATA.length} leagues</b></div>
+    <div class="lsinfo"><span class="muted xs">Playoff</span><b class="sm">${esc(poSummary(p))}</b></div>
+    <div class="lsinfo"><span class="muted xs">Auto bids · title games</span><b class="sm">${esc(PO_AUTO[p.auto])} · ${esc(CCG_MODE[C.ccg || 'rules'])}</b></div>
+    ${(C.teams || []).length ? `<div class="lsinfo"><span class="muted xs">Custom teams</span><b class="sm">${C.teams.map(t => esc(t.name)).join(', ')}</b></div>` : ''}
+    <div class="lbl">Play calling</div>
+    <div class="chips"><button class="${G.pmode === 'easy' ? 'on' : ''}" data-a="lspmg" data-v="easy">⚡ Quick calls</button><button class="${G.pmode !== 'easy' ? 'on' : ''}" data-a="lspmg" data-v="pro">📖 Exact plays</button></div>
+    <div class="muted xs">Conference and playoff settings are locked once a career starts. Play calling can be changed any time.</div></div>`;
+}
+
 /* ================= PLAY ANIMATION v2 — steering-based player movement =================
    Coordinates in yards: x = downfield from the line of scrimmage, y = lateral (+ right).
    Skill players' paths are pre-simulated (they run their assignments); linemen, blockers and the
@@ -5107,6 +5312,7 @@ function anScene(e, snap) {
   // timeline markers
   const M = { tPoss: 99, T_end: 99, tThrow: 99, tc: 99, car: null, catchPt: null, tackPt: null, td, k, run, finalX, goal, own };
   const pre = (ag, pts, spd, n0 = 0, v0 = [0, 0], start) => { if (!ag.pre) ag.pre = new Float32Array(STEPS * 2).fill(NaN); if (n0 === 0) { ag.pre[0] = ag.x; ag.pre[1] = ag.y; } const s0 = start || (n0 ? preAt(ag, n0 - 1) : [ag.x, ag.y]); return anPath(s0, v0, pts, spd ?? ag.max, ag.acc, n0, STEPS, ag.pre); };
+const toSideline = pts => { if (!an.oob || !pts.length) return; const L = pts[pts.length - 1], P0 = pts.length > 1 ? pts[pts.length - 2] : L, sg = Math.sign(L[1] || P0[1] || 1); if (pts.length > 1) P0[1] = anY(P0[1] + sg * 4); L[1] = sg * 26.6; L[2] = 't'; };
   // ---------------- RUN ----------------
   if (run) {
     const slot = an.car || 'RB', car = slot === 'QB' ? qb : (slots[slot] || slots.RB || qb); M.car = car;
@@ -5120,7 +5326,7 @@ function anScene(e, snap) {
     else { for (const p of rp) if (p[0] < finalX - 1) pts.push(p); const l = pts[pts.length - 1] || mesh;
       if (finalX - l[0] > 4) { const mid = [l[0] + (finalX - l[0]) * .45, anY(l[1] + (R() < .5 ? -1 : 1) * (1.5 + R() * 4))]; pts.push(mid); pts.push([finalX - (td ? 0 : .5), anY(mid[1] + (R() - .5) * 6), td ? 1 : 't']); }
       else pts.push([finalX - (td ? 0 : .5), anY(l[1] + (R() - .5) * 2), td ? 1 : 't']); }
-    const r = pre(car, pts, car.max);
+    toSideline(pts); const r = pre(car, pts, car.max);
     M.tPoss = car === qb ? 0 : r.reach[0] / 60; M.T_end = r.reach[r.reach.length - 1] / 60;
     if (car !== qb) { const fake = gun ? [[F.qb[0] - .5, F.qb[1] - m * 1.2, 1], [F.qb[0] - 2, anY(F.qb[1] - m * 7)]] : [[F.qb[0] - 1.4, F.qb[1] + (mesh[1] - F.qb[1]) * .6, 1], [F.qb[0] - 3, anY(F.qb[1] - m * 6), 1]];
       const q = pre(qb, [fake[0]], qb.max * .5); pre(qb, fake.slice(1), qb.max * .75, Math.max(1, Math.round(M.tPoss * 60) + 4)); void q; }
@@ -5160,7 +5366,7 @@ function anScene(e, snap) {
         const v0 = preVel(target, nc), pts = [];
         if (finalX - cp[0] > 4) { const mid = [cp[0] + (finalX - cp[0]) * .4, anY(cp[1] + (Math.abs(cp[1]) > 14 ? -Math.sign(cp[1]) * 3 : (R() - .5) * 8))]; pts.push(mid, [finalX - (td ? 0 : .4), anY(mid[1] + (R() - .5) * 6), td ? 1 : 't']); }
         else pts.push([Math.max(cp[0] + .2, finalX - .4), anY(cp[1] + v0[1] * .1), td ? 1 : 't']);
-        const r = pre(target, pts, target.max * .97, nc + 1, v0); M.T_end = r.reach[r.reach.length - 1] / 60; }
+        toSideline(pts); const r = pre(target, pts, target.max * .97, nc + 1, v0); M.T_end = r.reach[r.reach.length - 1] / 60; }
       else { M.catchPt = cp; M.T_end = 99; } // int / pick6 handled in the joint sim
     }
   }
@@ -5386,6 +5592,10 @@ function drawIdle() {
   s += `<ellipse cx="0" cy=".2" rx=".42" ry=".7" fill="#7a3b12" stroke="#fff" stroke-width=".1"/>`;
   svg.setAttribute('viewBox', '-27 -26 54 36'); svg.innerHTML = s;
 }
+
+// boot (after every UI module has loaded)
+load();
+render();
 
 </script>
 <script>if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script></body>
