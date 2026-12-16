@@ -140,6 +140,10 @@ h3{margin:0 0 10px;font-size:16px}
 .hzconf{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}.hzconf i{position:absolute;top:-12px;width:7px;height:12px;border-radius:2px;animation:hzfall linear 2 forwards}@keyframes hzfall{to{transform:translateY(105vh) rotate(720deg)}}
 .hzvt{background:#0d1120;border-radius:12px;padding:4px 10px}.hzvr{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #222a40;font-size:13px;font-variant-numeric:tabular-nums}.hzvr:last-child{border:0}.hzvr>span:not(.grow),.hzvr>b{width:34px;text-align:right}.hzvr>b{width:46px}.hzvr.hd{font-size:10px;color:var(--mut);text-transform:uppercase}.hzvr.w b{color:#f3dc92}.hzvr.mine{background:#2fbf7114}
 .hzw .bub{background:#151a29;padding:9px;border-radius:12px}
+.pbook{margin-top:2px}.pbhd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pbsec{margin-bottom:10px}.pbsh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 5px}.pbsh b{font-size:13px}
+.pbrow{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}.pbrow::-webkit-scrollbar{display:none}.pbrow .pcard{flex:0 0 46%;scroll-snap-align:start}
+.pcf{font-size:10.5px;color:var(--team);font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-top:1px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -2101,6 +2105,12 @@ const OFF_FORMS = {
   iform:  { n:'I-Form', qb:[-1.5, 0], s:{ FB:[-4, 0], RB:[-7, 0], WR1:[-1, -21], WR2:[-1, 21], TE:[-1, 5.5] } },
   goal:   { n:'Goal Line', qb:[-1.5, 0], s:{ FB:[-4, 0], RB:[-6.5, 0], TE:[-1, 5.5], WR1:[-1, -8.5], WR2:[-1, -5.5] } },
   flex:   { n:'Flexbone', qb:[-1.5, 0], s:{ FB:[-4.5, 0], RB:[-4.5, -4.5], WR3:[-4.5, 4.5], WR1:[-1, -20], WR2:[-1, 20] } },
+  empty:  { n:'Gun Empty', qb:[-5, 0], s:{ WR1:[-1, -22], WR2:[-1, 22], WR3:[-1.5, 16], TE:[-1.5, -15], RB:[-1.5, -9] } },
+  bunch:  { n:'Gun Bunch', qb:[-5, 0], s:{ RB:[-5, -2.5], WR1:[-1, -21], WR2:[-1, 15.5], WR3:[-2.6, 17.5], TE:[-2.6, 13.5] } },
+  split:  { n:'Gun Split Backs', qb:[-5, 0], s:{ RB:[-5, 2.6], FB:[-5, -2.6], WR1:[-1, -21], WR2:[-1, 21], TE:[-1, 5.5] } },
+  ace:    { n:'Ace 2TE', qb:[-1.5, 0], s:{ RB:[-6.5, 0], WR1:[-1, -21], WR2:[-1, 21], TE:[-1, 5.5], FB:[-1, -5.5] } },
+  heavy:  { n:'Power I Tight', qb:[-1.5, 0], s:{ FB:[-4, 0], RB:[-7, 0], TE:[-1, 5.5], WR1:[-1, -11], WR2:[-1.5, 11] } },
+  wing:   { n:'Wing-T', qb:[-1.5, 0], s:{ RB:[-5.5, 0], FB:[-4, -3], WR3:[-2, 7.5], TE:[-1, 5.5], WR1:[-1, -20] } },
 };
 const OL_POS = [[-1, -4.2], [-1, -2.1], [-1, 0], [-1, 2.1], [-1, 4.2]];
 // route shapes (relative to receiver start; s = +1 on the right side, -1 on the left; "in" = toward the ball)
@@ -2108,12 +2118,16 @@ const ROUTES = {
   go: s => [[3, 0], [28, 0]], fade: s => [[3, s * .5], [26, s * 3]], slant: s => [[3, 0], [10, -s * 7]], out: s => [[6, 0], [6.5, s * 7]],
   dig: s => [[12, 0], [12.5, -s * 11]], post: s => [[11, 0], [26, -s * 9]], corner: s => [[10, 0], [21, s * 8]], curl: s => [[8, 0], [6.5, -s * 1.2]],
   stick: s => [[5, 0], [5.5, -s * 2]], flat: s => [[1, s * 3], [3, s * 10]], seam: s => [[3, 0], [24, -s * 1]], drag: s => [[2, -s * 2], [4.5, -s * 18]],
+  hitch: s => [[6, 0], [5, -s * .6]], sluggo: s => [[5, 0], [7, -s * 2.5], [26, -s * 2]], angle: s => [[1, s * 3], [3.5, s * 1.5], [7, -s * 2.5]], tunnel: s => [[-1, -s * 2.5], [1, -s * 6]],
+  shallow: s => [[2, -s * 1], [3, -s * 15]], comeback: s => [[15, 0], [13, s * 2.5]], deepout: s => [[14, 0], [14.5, s * 8]], cross: s => [[8, -s * 2], [15, -s * 20]],
+  sail: s => [[9, 0], [17, s * 9]], spot: s => [[5, -s * 1], [6, -s * 4]], whip: s => [[4, -s * 3], [4.5, s * 2]], postcorner: s => [[9, 0], [13, -s * 2.5], [22, s * 6]], arrow: s => [[1, s * 1], [4, s * 8]],
   bubble: s => [[-1.5, s * 3], [0, s * 7]], swing: s => [[0, s * 4], [2, s * 10]], check: s => [[2, 0], [4, s * 3]], block: s => [[1.2, 0]], wheel: s => [[1, s * 4], [4, s * 9], [22, s * 10]],
 };
 const RUN_PATHS = {
   inside: [[0, 0], [2, .6], [6, 1.2]], outside: [[0, 1], [.5, 6], [4, 9], [8, 9.5]], counter: [[-.3, -2], [1, 0], [3, 2], [8, 3]],
   sweep: [[-.5, 1], [-.5, 8], [3, 13], [8, 14]], draw: [[-1, 0], [-1, 0], [2, .5], [8, 0]], sneak: [[.6, 0], [3, 0]],
-  option: [[0, 3], [1, 8], [5, 11], [9, 12]], qbpower: [[0, 1], [2, 2], [6, 2.5]], jet: [[0, -6], [.5, -14], [4, -20], [8, -21]],
+  option: [[0, 3], [1, 8], [5, 11], [9, 12]], trap: [[0, 0], [1.5, -.6], [6, -1.2]], stretch: [[0, 2], [.6, 7], [3, 9.5], [8, 10.5]], dive: [[.5, 0], [4, 0], [8, .3]],
+  pitch: [[-1, 2], [-1, 10], [3, 15], [8, 16]], reverse: [[-.5, 2], [-.5, 9], [3, 14], [8, 16]], qbdraw: [[-1, 0], [1, .5], [6, 0]], duo: [[0, -.6], [2, -.4], [7, 0]], qbpower: [[0, 1], [2, 2], [6, 2.5]], jet: [[0, -6], [.5, -14], [4, -20], [8, -21]],
 };
 const P = (id, n, b, tags, fs, o, hint) => ({ id, n, b, tags, fs, ...o, hint });
 const PLAYS = Object.fromEntries([
@@ -2145,14 +2159,43 @@ const PLAYS = Object.fromEntries([
   P('padeep', 'PA Deep Post', 'dp', ['pa'], ['iform', 'single', 'pistol', 'flex'], { r:{ WR1:'post', WR2:'go', TE:'curl', RB:'block', FB:'block', WR3:'go' }, tg:{ WR1:3, WR2:2 } }, 'Shot play vs an aggressive defense'),
   P('fade', 'Fade', 'dp', ['fade'], ['goal', 'spread', 'single'], { r:{ WR1:'fade', WR2:'slant', TE:'flat', RB:'block', FB:'block', WR3:'fade' }, tg:{ WR1:3, WR3:1 } }, 'Back shoulder vs man, near the goal line'),
   P('fakep', 'Fake Punt', 'ir', ['fake'], ['iform'], { car:'FB', path:'inside' }, 'Up-back keeps it; deadly vs a return or block'),
-  P('hail', 'Hail Mary', 'dp', ['hail'], ['spread', 'trips'], { r:{ WR1:'go', WR2:'go', WR3:'go', TE:'go', RB:'check' }, tg:{ WR1:1, WR2:1, WR3:1, TE:1 } }, 'Desperation heave'),
+  // ---- expanded playbook
+  P('duo', 'Duo', 'ir', ['power'], ['ace', 'single', 'iform', 'heavy'], { path:'duo' }, 'Double-teams; beats nickel & dime'),
+  P('trap', 'Trap', 'ir', ['counter', 'trap'], ['single', 'ace', 'wing', 'split', 'flex'], { path:'trap' }, 'Pulls a guard; burns an aggressive line & blitz'),
+  P('dive', 'FB Dive', 'ir', ['power'], ['iform', 'heavy', 'flex', 'wing', 'split'], { car:'FB', path:'dive' }, 'Quick hitter; great in short yardage'),
+  P('qbdraw', 'QB Draw', 'ir', ['draw', 'qbrun'], ['spread', 'empty', 'trips', 'bunch'], { car:'QB', path:'qbdraw' }, 'Empty-set surprise vs pass rush & man'),
+  P('powerread', 'Power Read', 'ir', ['option', 'qbrun'], ['pistol', 'spread', 'split'], { car:'QB', path:'qbpower' }, 'QB keeps inside the pulling guard'),
+  P('stretch', 'Stretch', 'or', ['zone', 'edge'], ['ace', 'single', 'pistol', 'split'], { path:'stretch' }, 'Outside zone with a cutback lane'),
+  P('pitch', 'Quick Pitch', 'or', ['sweep', 'edge'], ['iform', 'heavy', 'wing', 'goal'], { path:'pitch' }, 'Fastest way to the perimeter'),
+  P('buck', 'Buck Sweep', 'or', ['sweep', 'power', 'edge'], ['wing', 'iform'], { path:'sweep' }, 'Wing-T classic with two pulling guards'),
+  P('speedopt', 'Speed Option', 'or', ['option'], ['pistol', 'spread', 'split'], { path:'option' }, 'QB–RB pitch; beats man & blitz'),
+  P('reverse', 'WR Reverse', 'or', ['sweep', 'edge', 'trick'], ['spread', 'trips', 'bunch', 'wing'], { car:'WR1', path:'reverse' }, 'Trick play vs over-pursuit; risky'),
+  P('hitch', 'All Hitch', 'sp', ['quick'], ['spread', 'empty', 'trips', 'single', 'ace'], { r:{ WR1:'hitch', WR2:'hitch', WR3:'hitch', TE:'hitch', RB:'check', FB:'check' }, tg:{ WR1:2, WR2:2, WR3:2, TE:1 } }, 'Free yards vs soft corners'),
+  P('snag', 'Snag', 'sp', ['quick', 'flood'], ['bunch', 'trips', 'spread'], { r:{ WR2:'corner', WR3:'spot', TE:'flat', WR1:'go', RB:'check' }, tg:{ WR3:3, TE:2, WR2:1 } }, 'Triangle read; eats zone coverage'),
+  P('shallow', 'Shallow Cross', 'sp', ['mesh'], ['spread', 'single', 'ace', 'split'], { r:{ WR3:'shallow', TE:'dig', WR1:'go', WR2:'curl', RB:'check', FB:'check' }, tg:{ WR3:3, TE:2 } }, 'Crosser beats man & the blitz'),
+  P('tunnel', 'Tunnel Screen', 'sp', ['screen'], ['spread', 'trips', 'empty'], { r:{ WR1:'tunnel', WR2:'block', WR3:'block', TE:'block', RB:'block' }, tg:{ WR1:1 } }, 'Inside screen behind a wall vs blitz'),
+  P('texas', 'RB Texas', 'sp', ['quick', 'mesh'], ['spread', 'single', 'split', 'pistol'], { r:{ RB:'angle', WR1:'go', WR2:'go', WR3:'curl', TE:'out', FB:'flat' }, tg:{ RB:3, WR3:1 } }, 'Angle route beats man linebackers'),
+  P('spacing', 'Spacing', 'sp', ['quick', 'curl'], ['empty', 'trips', 'spread', 'bunch'], { r:{ WR1:'hitch', WR2:'hitch', WR3:'stick', TE:'stick', RB:'flat' }, tg:{ WR3:2, TE:2, RB:1 } }, 'Horizontal stretch vs zone'),
+  P('whip', 'Whip / Arrow', 'sp', ['quick'], ['bunch', 'trips'], { r:{ WR3:'whip', TE:'arrow', WR2:'go', WR1:'slant', RB:'check' }, tg:{ WR3:2, TE:2 } }, 'Pivot route beats press man'),
+  P('levels', 'Levels', 'mp', ['curl', 'levels'], ['spread', 'trips', 'single', 'empty'], { r:{ WR1:'dig', WR3:'shallow', WR2:'go', TE:'stick', RB:'check' }, tg:{ WR1:3, WR3:2 } }, 'High–low read vs zone'),
+  P('ycross', 'Y-Cross', 'mp', ['cross'], ['spread', 'trips', 'ace', 'single'], { r:{ TE:'cross', WR1:'go', WR2:'post', WR3:'drag', RB:'check', FB:'check' }, tg:{ TE:3, WR3:1 } }, 'Deep crosser beats man'),
+  P('sail', 'Boot Sail', 'mp', ['flood', 'pa', 'boot'], ['single', 'iform', 'ace', 'wing', 'pistol'], { r:{ WR2:'go', TE:'sail', FB:'flat', RB:'block', WR1:'post', WR3:'flat' }, tg:{ TE:3, FB:1, WR3:1 } }, 'Three-level flood vs Cover 3 & run fits'),
+  P('comeback', 'Comebacks', 'mp', ['curl'], ['spread', 'single', 'trips', 'ace'], { r:{ WR1:'comeback', WR2:'comeback', WR3:'curl', TE:'flat', RB:'check', FB:'check' }, tg:{ WR1:2, WR2:2 } }, 'Beats corners bailing deep'),
+  P('deepout', 'Deep Out', 'mp', ['smash'], ['spread', 'trips', 'single', 'empty'], { r:{ WR1:'deepout', WR2:'deepout', WR3:'curl', TE:'seam', RB:'check' }, tg:{ WR1:2, WR2:2 } }, 'Sideline throw vs Cover 2 & man'),
+  P('sluggo', 'Sluggo', 'dp', ['doublemove'], ['spread', 'single', 'ace', 'iform'], { r:{ WR1:'sluggo', WR2:'curl', TE:'drag', RB:'block', FB:'block', WR3:'slant' }, tg:{ WR1:3 } }, 'Slant-and-go burns jumpy man coverage'),
+  P('postcorner', 'Post-Corner', 'dp', ['doublemove', 'smash'], ['spread', 'trips', 'single', 'empty'], { r:{ WR2:'postcorner', WR1:'post', WR3:'dig', TE:'check', RB:'check' }, tg:{ WR2:3, WR3:1 } }, 'Double move vs quarters & Cover 4'),
+  P('mills', 'Mills', 'dp', ['dagger'], ['spread', 'single', 'ace', 'split'], { r:{ WR1:'post', WR3:'dig', WR2:'go', TE:'check', RB:'check', FB:'check' }, tg:{ WR1:2, WR3:2 } }, 'Post over dig vs Cover 3 & 4'),
+  P('yankee', 'PA Yankee', 'dp', ['pa', 'cross'], ['iform', 'ace', 'heavy', 'single', 'wing'], { r:{ WR1:'post', WR2:'cross', TE:'block', RB:'block', FB:'block', WR3:'cross' }, tg:{ WR1:2, WR2:2 } }, 'Max-protect two-man shot'),
+  P('emptyverts', 'Empty Verts', 'dp', ['verts'], ['empty'], { r:{ WR1:'go', WR2:'go', WR3:'seam', TE:'seam', RB:'go' }, tg:{ WR3:2, TE:2, WR1:1, WR2:1, RB:1 } }, 'Five vertical stems; stresses every safety'),
+  P('wheel', 'HB Wheel', 'dp', ['pa', 'doublemove'], ['single', 'pistol', 'split', 'ace'], { r:{ RB:'wheel', WR1:'post', WR2:'dig', TE:'drag', FB:'check', WR3:'go' }, tg:{ RB:3, WR1:1 } }, 'Wheel up the sideline vs man linebackers'),
+  P('hail', 'Hail Mary', 'dp', ['hail'], ['spread', 'trips', 'empty', 'single', 'iform', 'flex'], { r:{ WR1:'go', WR2:'go', WR3:'go', TE:'go', RB:'check' }, tg:{ WR1:1, WR2:1, WR3:1, TE:1 } }, 'Desperation heave'),
 ].map(p => [p.id, p]));
 const PLAYBOOKS = {
-  air:   { n:'Air Raid', st:'pass', f:['spread', 'trips', 'pistol'], p:['iz', 'draw', 'qbp', 'slants', 'stick', 'bubble', 'hbscreen', 'mesh', 'rpo', 'smash', 'flood', 'dagger', 'verts', 'curlflat', 'hail'] },
-  pro:   { n:'Pro Style', st:'bal', f:['iform', 'single', 'spread', 'goal'], p:['power', 'iz', 'oz', 'counter', 'toss', 'draw', 'sneak', 'boot', 'padeep', 'curlflat', 'smash', 'flood', 'seam', 'slants', 'hbscreen', 'fade', 'hail'] },
-  spro:  { n:'Spread Option', st:'bal', f:['pistol', 'spread', 'trips', 'goal'], p:['read', 'iz', 'qbp', 'jet', 'counter', 'rpo', 'bubble', 'slants', 'stick', 'padeep', 'verts', 'smash', 'hbscreen', 'sneak', 'fade', 'hail'] },
-  flex:  { n:'Flexbone Option', st:'run', f:['flex', 'iform', 'goal'], p:['triple', 'midline', 'toss', 'counter', 'sneak', 'power', 'jet', 'padeep', 'boot', 'curlflat', 'fade', 'hail'] },
-  power: { n:'Power Run', st:'run', f:['iform', 'single', 'goal'], p:['power', 'counter', 'iz', 'oz', 'toss', 'draw', 'sneak', 'boot', 'padeep', 'seam', 'curlflat', 'slants', 'fade', 'hail'] },
+  air:   { n:'Air Raid', st:'pass', f:['spread', 'trips', 'pistol', 'empty', 'bunch'], p:['iz', 'draw', 'qbp', 'qbdraw', 'reverse', 'slants', 'stick', 'bubble', 'hbscreen', 'mesh', 'rpo', 'hitch', 'snag', 'shallow', 'tunnel', 'texas', 'spacing', 'whip', 'smash', 'flood', 'curlflat', 'levels', 'ycross', 'comeback', 'deepout', 'dagger', 'verts', 'emptyverts', 'mills', 'postcorner', 'sluggo', 'hail'] },
+  pro:   { n:'Pro Style', st:'bal', f:['iform', 'single', 'spread', 'goal', 'ace', 'heavy'], p:['power', 'duo', 'iz', 'oz', 'stretch', 'counter', 'trap', 'dive', 'toss', 'pitch', 'draw', 'sneak', 'slants', 'hitch', 'shallow', 'hbscreen', 'boot', 'sail', 'curlflat', 'smash', 'flood', 'seam', 'levels', 'ycross', 'comeback', 'padeep', 'yankee', 'mills', 'sluggo', 'wheel', 'fade', 'hail'] },
+  spro:  { n:'Spread Option', st:'bal', f:['pistol', 'spread', 'trips', 'goal', 'empty', 'split'], p:['read', 'speedopt', 'powerread', 'iz', 'qbp', 'qbdraw', 'stretch', 'jet', 'counter', 'reverse', 'sneak', 'rpo', 'bubble', 'tunnel', 'slants', 'stick', 'hitch', 'spacing', 'texas', 'smash', 'levels', 'deepout', 'padeep', 'verts', 'postcorner', 'wheel', 'hbscreen', 'fade', 'hail'] },
+  flex:  { n:'Flexbone Option', st:'run', f:['flex', 'iform', 'goal', 'wing', 'heavy'], p:['triple', 'midline', 'dive', 'trap', 'toss', 'pitch', 'buck', 'counter', 'sneak', 'power', 'jet', 'reverse', 'boot', 'sail', 'curlflat', 'padeep', 'yankee', 'sluggo', 'fade', 'hail'] },
+  power: { n:'Power Run', st:'run', f:['iform', 'single', 'goal', 'ace', 'heavy', 'wing'], p:['power', 'duo', 'counter', 'trap', 'dive', 'iz', 'oz', 'stretch', 'toss', 'pitch', 'buck', 'draw', 'sneak', 'slants', 'shallow', 'boot', 'sail', 'seam', 'curlflat', 'comeback', 'padeep', 'yankee', 'sluggo', 'wheel', 'fade', 'hail'] },
 };
 const DEF_FORMS = {
   '4-3':     { DL:[[1, -5], [1, -1.8], [1, 1.8], [1, 5]], LB:[[5, -6], [5, 0], [5, 6]], CB:[[6, -21], [6, 21]], S:[[12, -9], [12, 9]] },
@@ -2160,6 +2203,9 @@ const DEF_FORMS = {
   'Nickel':  { DL:[[1, -5], [1, -1.8], [1, 1.8], [1, 5]], LB:[[5, -3], [5, 3]], CB:[[6, -21], [6, 21], [5, 14]], S:[[12, -9], [12, 9]] },
   'Dime':    { DL:[[1, -5], [1, -1.8], [1, 1.8], [1, 5]], LB:[[5, 0]], CB:[[6, -21], [6, 21], [5, 14], [5, -14]], S:[[13, -9], [13, 9]] },
   'Goal Line': { DL:[[1, -6], [1, -3], [1, 0], [1, 3], [1, 6]], LB:[[3, -4], [3, 0], [3, 4]], CB:[[3, -10], [3, 10]], S:[[6, 0]] },
+  '3-3-5':   { DL:[[1, -3.5], [1, 0], [1, 3.5]], LB:[[5, -4], [5, 0], [5, 4]], CB:[[6, -21], [6, 21], [5, 14]], S:[[11, -8], [12, 8]] },
+  '46 Bear': { DL:[[1, -6], [1, -2.2], [1, 0], [1, 2.2]], LB:[[2, 6], [4.5, -4], [4.5, 2]], CB:[[2, -20], [2, 20]], S:[[5, 7], [12, 0]] },
+  '4-2-5':   { DL:[[1, -5], [1, -1.8], [1, 1.8], [1, 5]], LB:[[5, -2.5], [5, 2.5]], CB:[[7, -21], [7, 21]], S:[[10, -12], [11, 0], [10, 12]] },
 };
 const D = (id, n, b, tags, f, hint) => ({ id, n, b, tags, f, hint });
 const DEFS = Object.fromEntries([
@@ -2173,6 +2219,20 @@ const DEFS = Object.fromEntries([
   D('2man', '2-Man Under', 'pass', ['man', 'c2'], 'Dime', 'Man underneath, two deep; beats quick game'),
   D('prev', 'Prevent', 'pass', ['prevent', 'zone'], 'Dime', 'Protects a lead; gives up underneath'),
   D('gl', 'Goal Line', 'run', ['runstop', 'goal'], 'Goal Line', 'Short-yardage wall'),
+  D('tampa', 'Tampa 2', 'pass', ['zone', 'c2', 'tampa'], '4-3', 'Mike runs the seam; walls off TE seams & verticals'),
+  D('c6', 'Cover 6', 'pass', ['zone', 'c4'], '4-2-5', 'Quarters to one side, Cover 2 to the other'),
+  D('qmatch', 'Quarters Match', 'pass', ['zone', 'c4', 'man'], 'Nickel', 'Pattern-match; tough on vertical concepts'),
+  D('robber', 'Cover 1 Robber', 'bal', ['man', 'c1', 'robber'], '4-3', 'Safety robs digs & crossers'),
+  D('sink', 'Cover 2 Sink', 'pass', ['zone', 'c2', 'robber'], 'Nickel', 'Sinks under curls & slants; soft deep middle'),
+  D('buzz', 'Cover 3 Buzz', 'bal', ['zone', 'c3'], '4-3', 'Safety buzzes to the flat; good vs quick outs'),
+  D('mike', 'Mike Blitz', 'blitz', ['man', 'c1', 'blitz'], '4-3', 'Middle linebacker through the A-gap'),
+  D('nickelfire', 'Nickel Fire', 'blitz', ['zone', 'c3', 'blitz'], 'Nickel', 'Slot corner blitz with zone behind it'),
+  D('stack', '3-3-5 Stack Blitz', 'blitz', ['zone', 'c3', 'blitz'], '3-3-5', 'Disguised pressure from the stack'),
+  D('bear46', '46 Bear', 'run', ['runstop', 'c1', 'blitz'], '46 Bear', 'Eight in the box; crushes runs, man on an island'),
+  D('pinch', 'Pinch & Spill', 'run', ['runstop', 'c3'], '4-3', 'Line slants inside; clogs zone runs'),
+  D('spy', 'QB Spy', 'bal', ['man', 'c1', 'spy', 'contain'], 'Nickel', 'Spies the QB; shuts down QB runs & options'),
+  D('slant', 'Slant Strong', 'run', ['runstop', 'contain'], '3-4', 'Line slants to the strength; stops sweeps'),
+  D('gljam', 'Goal Line Man', 'run', ['runstop', 'goal', 'man'], 'Goal Line', 'Man coverage on the goal line; stops fades'),
   D('edge', 'Edge Contain', 'run', ['runstop', 'contain', 'c3'], '3-4', 'Sets the edge vs sweeps & options; softer inside'),
 ].map(d => [d.id, d]));
 const ST_DEFS = {
@@ -2208,6 +2268,15 @@ function matchMods(po, dO, st) {
   if (A('fade')) { if (Dd('man')) m.cp += .04; if (Dd('zone')) m.cp -= .04; }
   if (A('hail')) m.hail = true;
   if (A('fake')) { if (Dd('ret')) { m.rm += 3; m.big += .05; } else if (Dd('block')) { m.rm += 4; m.big += .08; } else if (Dd('safe')) { m.rm -= 3; m.fum += .01; } else m.rm += 1; }
+  if (A('levels')) { if (Dd('c3') || Dd('c4')) m.cp += .06; if (Dd('robber')) m.cp -= .06; }
+  if (A('cross')) { if (Dd('man')) { m.cp += .07; m.yac += .04; } if (Dd('c3')) m.cp += .03; if (Dd('robber')) { m.cp -= .08; m.int += .01; } }
+  if (A('mesh') && Dd('robber')) m.cp -= .05;
+  if (A('dagger') && Dd('robber')) m.cp -= .06;
+  if (A('doublemove')) { m.sk += .04; if (Dd('man') || Dd('blitz')) { m.big += .1; m.cp += .03; } else if (Dd('zone')) m.cp -= .05; }
+  if (A('trap') && (Dd('blitz') || dO.b === 'pass')) m.rm += 1.4;
+  if (A('trick')) { m.rsd += 2; if (Dd('blitz')) { m.rm += 3; m.big += .06; } else if (Dd('contain')) { m.rm -= 3; m.fum += .01; } else m.rm += .5; }
+  if (Dd('spy') && (A('qbrun') || A('option'))) m.rm -= 2.4;
+  if (Dd('tampa') && (A('seam') || A('verts'))) { m.cp -= .07; m.int += .01; }
   if (Dd('contain')) { if (A('edge') || A('option')) { m.rm -= 2.2; m.big -= .03; } else if (run) m.rm += .8; if (A('pa')) m.cp += .04; }
   if (Dd('prevent')) { if (run) m.rm += 2; else if (po.b === 'sp') m.cp += .08; else { m.cp -= .08; m.big -= .05; } }
   if (Dd('c0')) { if (!run) { m.sk += .06; m.big += .04; } else m.big += .03; }
@@ -2271,19 +2340,20 @@ function offCatPlays(T, st, cat) {
 }
 function callCat(T, st, cat) { const c = offCatPlays(T, st, cat); return c.length ? smartPick(c, st, T, cat === 'gl' ? 'goal' : null) : null; }
 const DEF_CATS = [
-  { id:'dir', n:'Stop Inside Run', s:'Stack the middle', d:['bear', 'c3'], w:[.65, .35], c:'run' },
-  { id:'dor', n:'Stop Outside Run', s:'Set the edge', d:['edge'], c:'run' },
-  { id:'dsp', n:'Short Pass D', s:'Squat on quick throws', d:['c2'], c:'pass' },
-  { id:'dmp', n:'Medium Pass D', s:'Tight man coverage', d:['c1', '2man'], c:'pass' },
-  { id:'ddp', n:'Deep Pass D', s:'Keep it in front', d:['c4'], c:'deep' },
-  { id:'dbl', n:'Blitz', s:'Bring pressure', d:['fire', 'c0'], w:[.6, .4], c:'blitz' },
-  { id:'dgl', n:'Goal Line', s:'Short-yardage wall', d:['gl'], c:'gl' },
+  { id:'dir', n:'Stop Inside Run', s:'Stack the middle', d:['bear', 'pinch', 'bear46', 'c3'], c:'run' },
+  { id:'dor', n:'Stop Outside Run', s:'Set the edge', d:['edge', 'slant', 'spy', 'buzz'], c:'run' },
+  { id:'dsp', n:'Short Pass D', s:'Squat on quick throws', d:['c2', 'sink', 'buzz', '2man'], c:'pass' },
+  { id:'dmp', n:'Medium Pass D', s:'Tight coverage', d:['c1', 'robber', '2man', 'tampa', 'qmatch'], c:'pass' },
+  { id:'ddp', n:'Deep Pass D', s:'Keep it in front', d:['c4', 'c6', 'qmatch', 'tampa', 'prev'], c:'deep' },
+  { id:'dbl', n:'Blitz', s:'Bring pressure', d:['fire', 'c0', 'mike', 'nickelfire', 'stack'], c:'blitz' },
+  { id:'dgl', n:'Goal Line', s:'Short-yardage wall', d:['gl', 'gljam', 'bear46'], c:'gl' },
 ];
 function defCatCall(st, cat) {
   const C = DEF_CATS.find(x => x.id === cat); if (!C) return DEFS.c3;
   const lead = st[other(st.poss)].sc - st[st.poss].sc, late = !st.ot && st.q === 4 && st.clock <= 150;
   if (cat === 'ddp' && late && lead > 0 && lead <= 16) return R() < .5 ? DEFS.prev : DEFS.c4;
-  return DEFS[C.w ? wpick(C.d, C.w) : pick(C.d)];
+  const opts = C.d.filter(id => id !== 'prev' && (id !== 'bear46' || cat !== 'dgl' || st.ball >= 80));
+  return DEFS[pick(opts.length ? opts : C.d)];
 }
 const catOfOff = (oc, st) => typeof oc !== 'object' ? 'st' : has(oc, 'fake') ? 'st' : has(oc, 'sneak') || (oc.f === 'goal' && glAvail(st)) ? 'gl' : oc.b;
 const catOfDef = d => d.tags && d.tags.includes('st') ? 'dst' : d.id === 'prev' ? 'ddp' : (DEF_CATS.find(c => c.d.includes(d.id)) || {}).id;
@@ -2292,40 +2362,54 @@ function aiDefPlay(st, oc) {
     return R() < (oc === 'fg' ? .14 : .1) ? ST_DEFS.blk : R() < clamp(.08 + (dq - 50) / 300, .04, .25) ? ST_DEFS.safe : ST_DEFS.ret; }
   const po = typeof oc === 'object' ? oc : null, base = aiDef(st, po ? po.b : oc);
   const lead = st[other(st.poss)].sc - st[st.poss].sc, late = !st.ot && st.q === 4 && st.clock <= 120;
-  let c = Object.values(DEFS).filter(d => d.b === base && (d.id !== 'gl' || st.ball >= 92 || (st.togo <= 1 && st.ball >= 75)) && (d.id !== 'prev' || (late && lead > 0 && lead <= 16)));
+  let c = Object.values(DEFS).filter(d => d.b === base && (!has(d, 'goal') || st.ball >= 92 || (st.togo <= 1 && st.ball >= 75)) && (d.id !== 'prev' || (late && lead > 0 && lead <= 16)));
   if (st.ball >= 95 && R() < .6) c = [DEFS.gl];
   if (late && lead > 3 && lead <= 16 && st.togo > 6 && R() < .45) c = [DEFS.prev];
   if (!c.length) c = Object.values(DEFS).filter(d => d.b === 'bal');
   { const gp = gpOf(st[other(st.poss)].t); if (c.length > 1) { const w = c.map(d => (gp.cover === 'man' && has(d, 'man') ? 2.2 : gp.cover === 'zone' && has(d, 'zone') ? 2.2 : 1) * (d.f === gp.front ? 1.5 : 1)); return wpick(c, w); } }
   if (po) { const dq = coachOf(st[other(st.poss)].t).def, oq = coachOf(st[st.poss].t).off;
-    if (R() < clamp(.12 + (dq - oq) / 220, .04, .3)) { const all = Object.values(DEFS).filter(d => d.id !== 'gl' && d.id !== 'prev'); return all.reduce((best, d) => modValue(matchMods(po, d, st)) < modValue(matchMods(po, best, st)) ? d : best, all[0]); } }
+    if (R() < clamp(.12 + (dq - oq) / 220, .04, .3)) { const all = Object.values(DEFS).filter(d => !has(d, 'goal') && d.id !== 'prev'); return all.reduce((best, d) => modValue(matchMods(po, d, st)) < modValue(matchMods(po, best, st)) ? d : best, all[0]); } }
   return pick(c);
 }
 function slotPlayer(O, slot) { const d = O.dc; return slot === 'QB' ? d.QB[0] : slot === 'RB' ? d.RB[0] : slot === 'TE' ? d.TE[0] : slot === 'FB' ? (d.TE[1] || d.RB[1] || d.RB[0]) : slot === 'WR1' ? d.WR[0] : slot === 'WR2' ? (d.WR[1] || d.WR[0]) : slot === 'WR3' ? (d.WR[2] || d.WR[0]) : null; }
-// ---- small play diagrams for the play-call cards
+// ---- play diagrams for the playbook cards
+let PDG_N = 0;
+function pdgHead(h = 56) { const id = 'ah' + (++PDG_N); return [id, `<svg viewBox="0 0 100 ${h}" class="pdg"><defs><marker id="${id}" viewBox="0 0 6 6" refX="4" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#f87171"/></marker><marker id="${id}y" viewBox="0 0 6 6" refX="4" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#facc15"/></marker><marker id="${id}g" viewBox="0 0 6 6" refX="4" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#9fb3c8"/></marker><marker id="${id}o" viewBox="0 0 6 6" refX="4" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#f97316"/></marker></defs>`]; }
 function playDiagram(p, f) {
-  const F = OFF_FORMS[f] || OFF_FORMS.spread, X = y => y * 1.6 + 50, Y = x => 34 - x * 1.6;
-  let s = `<svg viewBox="0 0 100 46" class="pdg"><line x1="0" y1="${Y(0)}" x2="100" y2="${Y(0)}" stroke="#ffffff44" stroke-width=".6"/>`;
-  for (const [x, y] of OL_POS) s += `<rect x="${X(y) - 1.4}" y="${Y(x) - 1.4}" width="2.8" height="2.8" fill="#cfd8e3"/>`;
-  s += `<circle cx="${X(F.qb[1])}" cy="${Y(F.qb[0])}" r="1.6" fill="#fff"/>`;
+  const F = OFF_FORMS[f] || OFF_FORMS.spread, X = y => clamp(y, -23.5, 23.5) * 2.02 + 50, Y = x => 41 - x * 1.3, [id, head] = pdgHead();
+  let s = head + `<rect x="0" y="0" width="100" height="56" fill="#0000"/>${[10, 20].map(d => `<line x1="0" y1="${Y(d)}" x2="100" y2="${Y(d)}" stroke="#ffffff14" stroke-width=".4"/>`).join('')}<line x1="0" y1="${Y(0)}" x2="100" y2="${Y(0)}" stroke="#ffffff55" stroke-width=".6"/>`;
+  const run = !p.r, carS = run ? (p.car || 'RB') : null;
+  for (const [x, y] of OL_POS) { s += `<rect x="${X(y) - 1.8}" y="${Y(x) - 1.8}" width="3.6" height="3.6" rx=".6" fill="#cfd8e3"/>`; if (run) s += `<line x1="${X(y)}" y1="${Y(x) - 1.6}" x2="${X(y)}" y2="${Y(x + 1.6)}" stroke="#cfd8e388" stroke-width=".7"/><line x1="${X(y) - 1.2}" y1="${Y(x + 1.6)}" x2="${X(y) + 1.2}" y2="${Y(x + 1.6)}" stroke="#cfd8e388" stroke-width=".7"/>`; }
+  const qb = F.qb;
+  if (run && carS === 'QB') { const pts = [[0, 0], ...RUN_PATHS[p.path || 'inside']].map(([dx, dy]) => `${X(qb[1] + dy)},${Y(qb[0] + dx + .5)}`).join(' '); s += `<polyline points="${pts}" fill="none" stroke="#f97316" stroke-width="1.4" stroke-dasharray="2 1" marker-end="url(#${id}o)"/>`; }
+  if (!run && has(p, 'boot')) s += `<path d="M${X(qb[1])} ${Y(qb[0])} Q${X(qb[1] + 4)} ${Y(qb[0] - 3)} ${X(qb[1] + 9)} ${Y(qb[0] - 3.5)}" fill="none" stroke="#e5ecf3" stroke-width=".8" stroke-dasharray="1.4 1" marker-end="url(#${id}g)"/>`;
+  s += `<circle cx="${X(qb[1])}" cy="${Y(qb[0])}" r="2.3" fill="${carS === 'QB' ? '#f97316' : '#fff'}"/><text x="${X(qb[1])}" y="${Y(qb[0]) + 1}" text-anchor="middle" font-size="2.9" font-weight="900" fill="#0b1016">Q</text>`;
   for (const [slot, [x, y]] of Object.entries(F.s)) {
-    const sd = y >= 0 ? 1 : -1, rt = p.r && p.r[slot], car = !p.r && (p.car || 'RB') === slot, tgt = p.tg && p.tg[slot];
-    if (rt && rt !== 'block') { const pts = [[0, 0], ...ROUTES[rt](sd)].map(([dx, dy]) => `${X(y + dy)},${Y(x + dx)}`).join(' '); s += `<polyline points="${pts}" fill="none" stroke="${tgt ? '#facc15' : '#9fb3c8'}" stroke-width="${tgt >= 3 ? 1.3 : .9}" stroke-linejoin="round"/>`; }
-    if (car) { const pts = [[0, 0], ...RUN_PATHS[p.path || 'inside']].map(([dx, dy]) => `${X(y + dy)},${Y(x + dx + .5)}`).join(' '); s += `<polyline points="${pts}" fill="none" stroke="#f97316" stroke-width="1.4" stroke-dasharray="2 1"/>`; }
-    s += `<circle cx="${X(y)}" cy="${Y(x)}" r="1.6" fill="${tgt ? '#facc15' : car ? '#f97316' : '#e5ecf3'}"/>`;
+    const sd = y >= 0 ? 1 : -1, rt = p.r && p.r[slot], car = run && carS === slot, tgt = p.tg && p.tg[slot];
+    if (rt === 'block' || (run && !car)) s += `<line x1="${X(y)}" y1="${Y(x) - 1.8}" x2="${X(y)}" y2="${Y(x + 2)}" stroke="#9fb3c888" stroke-width=".7"/><line x1="${X(y) - 1.3}" y1="${Y(x + 2)}" x2="${X(y) + 1.3}" y2="${Y(x + 2)}" stroke="#9fb3c888" stroke-width=".7"/>`;
+    else if (rt) { const pts = [[0, 0], ...ROUTES[rt](sd)].map(([dx, dy]) => `${X(clamp(y + dy, -30, 30))},${Y(Math.min(x + dx, 31))}`).join(' '); s += `<polyline points="${pts}" fill="none" stroke="${tgt ? '#facc15' : '#9fb3c8'}" stroke-width="${tgt >= 3 ? 1.35 : tgt ? 1 : .8}" stroke-linejoin="round" marker-end="url(#${id}${tgt ? 'y' : 'g'})"/>`; }
+    if (car) { const far = Math.abs(y - qb[1]) > 5, o0 = far ? [qb[0] - .6, qb[1]] : [x, y], pts = (far ? [`${X(y)},${Y(x)}`] : []).concat([[0, 0], ...RUN_PATHS[p.path || 'inside']].map(([dx, dy]) => `${X(o0[1] + dy)},${Y(o0[0] + dx + .5)}`)).join(' '); s += `<polyline points="${pts}" fill="none" stroke="#f97316" stroke-width="1.4" stroke-dasharray="2 1" marker-end="url(#${id}o)"/>`; }
+    const lab = slot === 'FB' ? 'F' : slot === 'TE' ? 'Y' : slot === 'RB' ? 'H' : slot === 'WR1' ? 'X' : slot === 'WR2' ? 'Z' : 'S';
+    s += `<circle cx="${X(y)}" cy="${Y(x)}" r="2.3" fill="${tgt >= 3 ? '#facc15' : car ? '#f97316' : '#e5ecf3'}"/><text x="${X(y)}" y="${Y(x) + .9}" text-anchor="middle" font-size="2.9" font-weight="900" fill="#0b1016">${lab}</text>`;
   }
   return s + '</svg>';
 }
 function defDiagram(d) {
-  const F = DEF_FORMS[d.f], X = y => y * 1.6 + 50, Y = x => 40 - x * 1.6;
-  let s = `<svg viewBox="0 0 100 46" class="pdg"><line x1="0" y1="${Y(0)}" x2="100" y2="${Y(0)}" stroke="#ffffff44" stroke-width=".6"/>`;
-  const zones = has(d, 'c2') && has(d, 'zone') ? [[18, -12], [18, 12]] : has(d, 'c3') ? [[17, -17], [18, 0], [17, 17]] : has(d, 'c4') ? [[16, -19], [17, -7], [17, 7], [16, 19]] : has(d, 'prevent') ? [[21, -15], [22, 0], [21, 15]] : has(d, 'c2') ? [[18, -12], [18, 12]] : has(d, 'c1') ? [[18, 0]] : [];
-  for (const [x, y] of zones) s += `<ellipse cx="${X(y)}" cy="${Y(x)}" rx="11" ry="5" fill="#60a5fa33" stroke="#60a5fa88" stroke-width=".5"/>`;
+  const F = DEF_FORMS[d.f] || DEF_FORMS['4-3'], X = y => clamp(y, -23.5, 23.5) * 2.02 + 50, Y = x => 47 - x * 1.65, [id, head] = pdgHead();
+  let s = head + `<line x1="0" y1="${Y(0)}" x2="100" y2="${Y(0)}" stroke="#ffffff55" stroke-width=".6"/>`;
+  for (const [x, y] of [...OL_POS, [-5, 0], [-1, -21], [-1, 21], [-1.5, 15], [-5, 2.5]]) s += `<circle cx="${X(y)}" cy="${Y(x)}" r="1.4" fill="none" stroke="#ffffff30" stroke-width=".5"/>`;
+  const zones = d.id === 'c6' ? [[16, -19], [17, -7], [18, 12]] : d.id === 'tampa' ? [[18, -14], [16, 0], [18, 14]] : has(d, 'c2') && has(d, 'zone') ? [[18, -12], [18, 12]] : has(d, 'c3') ? [[17, -17], [18, 0], [17, 17]] : has(d, 'c4') ? [[16, -19], [17, -7], [17, 7], [16, 19]] : has(d, 'prevent') ? [[21, -15], [22, 0], [21, 15]] : has(d, 'c2') ? [[18, -12], [18, 12]] : has(d, 'c1') ? [[18, 0]] : [];
+  for (const [x, y] of zones) s += `<ellipse cx="${X(y)}" cy="${Y(x)}" rx="12.5" ry="4.6" fill="#60a5fa2a" stroke="#60a5fa88" stroke-width=".5"/>`;
+  if (has(d, 'zone') && !has(d, 'runstop')) for (const y of [-13, 0, 13]) s += `<ellipse cx="${X(y)}" cy="${Y(7)}" rx="6.5" ry="2.6" fill="#a78bfa22" stroke="#a78bfa66" stroke-width=".4"/>`;
+  const blitzLB = (k, i, n) => has(d, 'blitz') && ((k === 'LB' && (has(d, 'c0') || d.id === 'mike' ? (d.id === 'mike' ? i === Math.floor(n / 2) : true) : i < 2)) || (k === 'CB' && d.id === 'nickelfire' && i === 2) || (k === 'S' && has(d, 'c0') && i === 0));
   for (const k of ['DL', 'LB', 'CB', 'S']) F[k].forEach(([x, y], i) => {
-    const rush = k === 'DL' || (has(d, 'blitz') && k === 'LB' && (has(d, 'c0') || i < 2)) || (has(d, 'runstop') && k === 'LB');
-    if (rush) s += `<line x1="${X(y)}" y1="${Y(x)}" x2="${X(y * .5)}" y2="${Y(-1.5)}" stroke="#f87171" stroke-width=".9"/>`;
-    s += `<text x="${X(y)}" y="${Y(x) + 1.6}" text-anchor="middle" font-size="4.4" font-weight="900" fill="${rush ? '#f87171' : '#e5ecf3'}">✕</text>`;
+    const rush = k === 'DL' || blitzLB(k, i, F[k].length) || (has(d, 'runstop') && k === 'LB'), spy = has(d, 'spy') && k === 'LB' && i === 0;
+    if (rush) s += `<line x1="${X(y)}" y1="${Y(x)}" x2="${X(y * .45)}" y2="${Y(-1.6)}" stroke="#f87171" stroke-width=".9" marker-end="url(#${id})"/>`;
+    else if (spy) s += `<circle cx="${X(y)}" cy="${Y(x)}" r="3.2" fill="none" stroke="#facc15" stroke-width=".6" stroke-dasharray="1 .8"/>`;
+    else if (has(d, 'man') && (k === 'CB' || (k === 'S' && has(d, 'c0')))) s += `<line x1="${X(y)}" y1="${Y(x)}" x2="${X(y * .97)}" y2="${Y(.5)}" stroke="#e5ecf377" stroke-width=".5" stroke-dasharray="1 1"/>`;
+    s += `<text x="${X(y)}" y="${Y(x) + 1.6}" text-anchor="middle" font-size="5.4" font-weight="900" fill="${rush ? '#f87171' : spy ? '#facc15' : '#e5ecf3'}">✕</text>`;
   });
+  if (d.id === 'slant' || d.id === 'pinch') F.DL.forEach(([x, y]) => s += `<line x1="${X(y)}" y1="${Y(x) + 2}" x2="${X(y + (d.id === 'pinch' ? (y > 0 ? -2.5 : 2.5) : 2.5))}" y2="${Y(-1)}" stroke="#fb923c" stroke-width=".7"/>`);
   return s + '</svg>';
 }
 
@@ -4383,10 +4467,11 @@ function renderGame() {
   } else if (onO) {
     const lead = st[us].sc > st[other(us)].sc, T = tn(G.user), pro = G.pmode === 'pro';
     const spec = stOffButtons(st, lead);
-    if (!pro) {
+    if (!pro && UI.pcat && OFF_CATS.some(c => c.id === UI.pcat)) calls = offBookPage(T, st, UI.pcat, spec);
+    else if (!pro) {
       const gl = glAvail(st), ss = UI.sugg;
       const tiles = OFF_CATS.map(c => { const n = offCatPlays(T, st, c.id).length, dis = !n || (c.id === 'gl' && !gl);
-        return `<button class="qcall ${c.c} ${ss === c.id ? 'sug' : ''}" data-a="qoff" data-v="${c.id}" ${dis ? 'disabled' : ''}><b>${ss === c.id ? '★ ' : ''}${c.n}</b><small>${c.id === 'gl' && !gl ? 'Inside the 10 or short yardage' : c.s}</small></button>`; }).join('');
+        return `<button class="qcall ${c.c} ${ss === c.id ? 'sug' : ''}" data-a="pcat" data-v="${c.id}" ${dis ? 'disabled' : ''}><b>${ss === c.id ? '★ ' : ''}${c.n}</b><small>${c.id === 'gl' && !gl ? 'Inside the 10 or short yardage' : c.s + ' · ' + n + ' plays'}</small></button>`; }).join('');
       calls = `<div class="row sb"><div class="clabel">Offense · ${esc(PLAYBOOKS[book].n)} · ${esc(st.down ? ['1st','2nd','3rd','4th'][st.down - 1] : '')} &amp; ${st.ball + st.togo >= 100 ? 'Goal' : st.togo}</div><button class="btn sm ghost" data-a="sugg">★ Coordinator</button></div>
       <div class="qcalls">${tiles}</div>
       <div class="qst ${ss === 'st' ? 'sug' : ''}"><div class="qsth">${ss === 'st' ? '★ ' : ''}Special Teams</div><div class="calls spec">${spec || '<span class="muted sm" style="grid-column:1/-1">No kicks available on this down.</span>'}</div></div>
@@ -4402,9 +4487,10 @@ function renderGame() {
   } else {
     const pro = G.pmode === 'pro', ss = UI.sugg, k4 = st.down === 4, gl = glAvail(st);
     const stb = Object.values(ST_DEFS).map(d => `<button class="call k ${ss === d.id ? 'sug' : ''}" data-a="pcall" data-v="${d.id}" ${k4 ? '' : 'disabled'}>${ss === d.id ? '★ ' : ''}${d.n}</button>`).join('');
-    if (!pro) {
+    if (!pro && UI.pcat && DEF_CATS.some(c => c.id === UI.pcat)) calls = defBookPage(st, UI.pcat);
+    else if (!pro) {
       const tiles = DEF_CATS.map(c => { const dis = c.id === 'dgl' && !gl;
-        return `<button class="qcall d${c.c} ${ss === c.id ? 'sug' : ''}" data-a="qdef" data-v="${c.id}" ${dis ? 'disabled' : ''}><b>${ss === c.id ? '★ ' : ''}${c.n}</b><small>${dis ? 'Inside the 10 or short yardage' : c.s}</small></button>`; }).join('');
+        return `<button class="qcall d${c.c} ${ss === c.id ? 'sug' : ''}" data-a="pcat" data-v="${c.id}" ${dis ? 'disabled' : ''}><b>${ss === c.id ? '★ ' : ''}${c.n}</b><small>${dis ? 'Inside the 10 or short yardage' : c.s + ' · ' + c.d.length + ' calls'}</small></button>`; }).join('');
       calls = `<div class="row sb"><div class="clabel">Defense · ${esc(st.down ? ['1st','2nd','3rd','4th'][st.down - 1] : '')} &amp; ${st.ball + st.togo >= 100 ? 'Goal' : st.togo}</div><button class="btn sm ghost" data-a="sugg">★ Coordinator</button></div>
       <div class="qcalls">${tiles}</div>
       <div class="qst ${ss === 'dst' ? 'sug' : ''}"><div class="qsth">${ss === 'dst' ? '★ ' : ''}Special Teams <span class="muted xs">${k4 ? 'if they kick' : '4th down only'}</span></div><div class="calls spec">${stb}</div></div>
@@ -4579,6 +4665,7 @@ function animatePlay(e, snap, done) {
 function userPlay(id) {
   const st = LIVE.st, us = userSide();
   if (st.over || ANIM) return;
+  UI.pcat = null; UI.pform = null;
   const snap = { ball: st.ball, togo: st.togo };
   let oc, dc;
   if (st.poss === us) {
@@ -4647,6 +4734,10 @@ function act(a, el) {
     case 'hire': { const r = offerCoord(el.dataset.t, +v); if (typeof r === 'string') toast(r); else toast(r.ok ? 'He accepted! Welcome to the staff.' : 'He turned you down.'); save(); render(); return; }
     case 'qoff': { const p = callCat(tn(G.user), LIVE.st, v); if (p) userPlay(p); return; }
     case 'qdef': userPlay(defCatCall(LIVE.st, v)); return;
+    case 'pcat': UI.pcat = v; UI.pform = null; renderGame(); { const c = $('#game .calls-wrap') || $('#game .pbook'); if (c) c.scrollIntoView({ block: 'nearest' }); } return;
+    case 'pcback': UI.pcat = null; UI.pform = null; renderGame(); return;
+    case 'pform': UI.pform = v === 'all' ? null : v; if (v !== 'all') UI.gform = v; renderGame(); return;
+    case 'pplay': { const f = el.dataset.t; UI.gform = f; userPlay({ ...PLAYS[v], f }); return; }
     case 'pmode': G.pmode = v; UI.sugg = null; save(); renderGame(); return;
     case 'gform': UI.gform = v; UI.sugg = null; renderGame(); return;
     case 'sugg': suggest(); return;
@@ -5036,6 +5127,34 @@ function trophyHomeCard() {
   const H = G.hz; if (!H || H.y !== G.year || !H.seen || G.phase !== 'season') return '';
   const w = H.fin[0], t = G.teams[w.tid];
   return `<div class="card row sb"><div class="row gap"><span class="pf md">${hzFace(w)}</span><div><b>🏆 ${esc(TROPHY.n)}</b><div class="sm">${esc(w.n)}, ${w.pos} · ${esc(t.name)}</div><div class="muted xs">${w.line}</div></div></div><button class="btn sm ghost" data-a="hzopen">Rewatch</button></div>`;
+}
+
+/* ---------- in-game playbook pages: tap a call type, pick the exact play ---------- */
+function ocValue(p, st, T) { const likely = Object.values(DEFS).filter(d => d.b === aiDef(st)); return likely.reduce((s, d) => s + modValue(matchMods(p, d, st)), 0) / Math.max(1, likely.length); }
+function offBookPage(T, st, cat, spec) {
+  const C = OFF_CATS.find(c => c.id === cat), book = myBook(), plays = offCatPlays(T, st, cat);
+  const forms = PLAYBOOKS[book].f.filter(f => plays.some(p => formsFor(book, p).includes(f)));
+  if (UI.pform && !forms.includes(UI.pform)) UI.pform = null;
+  const best = plays.length ? plays.reduce((b, p) => ocValue(p, st, T) > ocValue(b, st, T) ? p : b, plays[0]).id : null;
+  const card = (p, f) => `<button class="pcard ${p.id === best ? 'sug' : ''}" data-a="pplay" data-v="${p.id}" data-t="${f}">${playDiagram(p, f)}<div class="pcn">${p.id === best ? '★ ' : ''}${esc(p.n)}</div><div class="pcf">${esc(OFF_FORMS[f].n)}</div><div class="pch">${esc(p.hint)}</div></button>`;
+  const dd = `${st.down ? ['1st', '2nd', '3rd', '4th'][st.down - 1] : ''} & ${st.ball + st.togo >= 100 ? 'Goal' : st.togo}`;
+  let body;
+  if (UI.pform) body = `<div class="pcards">${plays.filter(p => formsFor(book, p).includes(UI.pform)).map(p => card(p, UI.pform)).join('')}</div>`;
+  else body = forms.map(f => { const ps = plays.filter(p => formsFor(book, p).includes(f)); return `<div class="pbsec"><div class="pbsh"><b>${esc(OFF_FORMS[f].n)}</b><span class="muted xs">${ps.length} play${ps.length === 1 ? '' : 's'}</span></div><div class="pbrow">${ps.map(p => card(p, f)).join('')}</div></div>`; }).join('');
+  return `<div class="pbook"><div class="pbhd"><button class="btn sm ghost" data-a="pcback">◂ Calls</button><div class="grow"><div class="clabel" style="margin:0">${esc(C.n)} · ${dd}</div><div class="muted xs">${esc(PLAYBOOKS[book].n)} playbook · ${plays.length} plays</div></div><button class="btn sm" data-a="qoff" data-v="${cat}">⚡ OC call</button></div>
+    <div class="chips fchips"><button class="${!UI.pform ? 'on' : ''}" data-a="pform" data-v="all">All formations</button>${forms.map(f => `<button class="${UI.pform === f ? 'on' : ''}" data-a="pform" data-v="${f}">${esc(OFF_FORMS[f].n)}</button>`).join('')}</div>
+    ${body || '<p class="muted sm">No plays in this group fit the situation.</p>'}
+    <div class="muted xs" style="margin-top:8px">★ = your coordinator's favorite against what this defense likes to show here. Yellow routes are the primary reads; orange is the ball carrier.</div></div>`;
+}
+function defBookPage(st, cat) {
+  const C = DEF_CATS.find(c => c.id === cat), gl = glAvail(st), O = st[st.poss].t;
+  const ds = C.d.map(id => DEFS[id]).filter(Boolean);
+  const oq = aiOff(st), guess = typeof oq === 'string' ? oq : 'mp';
+  const card = d => { const dis = has(d, 'goal') && !gl; return `<button class="pcard def" data-a="pcall" data-v="${d.id}" ${dis ? 'disabled' : ''}>${defDiagram(d)}<div class="pcn">${esc(d.n)}</div><div class="pcf">${esc(d.f)}</div><div class="pch">${esc(dis ? 'Goal line / short yardage only' : d.hint)}</div></button>`; };
+  const dd = `${st.down ? ['1st', '2nd', '3rd', '4th'][st.down - 1] : ''} & ${st.ball + st.togo >= 100 ? 'Goal' : st.togo}`;
+  return `<div class="pbook"><div class="pbhd"><button class="btn sm ghost" data-a="pcback">◂ Calls</button><div class="grow"><div class="clabel" style="margin:0">${esc(C.n)} · ${dd}</div><div class="muted xs">${esc(O.name)} runs a ${esc(PLAYBOOKS[teamBook(O)].n)} offense · ${ds.length} calls</div></div><button class="btn sm" data-a="qdef" data-v="${cat}">⚡ DC call</button></div>
+    <div class="pcards">${ds.map(card).join('')}</div>
+    <div class="muted xs" style="margin-top:8px">Red ✕ = rushers · blue = deep zones · purple = underneath zones · dotted = man coverage · yellow ring = QB spy.</div></div>`;
 }
 
 </script>
